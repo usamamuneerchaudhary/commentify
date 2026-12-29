@@ -83,7 +83,8 @@ class Comment extends Component
         $this->validate([
             'editState.body' => 'required|min:2',
         ]);
-        $this->comment->update($this->editState);
+        // Only the body. The browser can add any key it likes to a public array.
+        $this->comment->update(['body' => $this->editState['body']]);
         $this->isEditing = false;
         $this->showOptions = false;
     }
@@ -164,7 +165,7 @@ class Comment extends Component
 
         $this->validate($rules);
 
-        $reply = $this->comment->children()->make($this->replyState);
+        $reply = $this->comment->children()->make(['body' => $this->replyState['body']]);
         $this->associateCommentAuthor($reply);
         $reply->commentable()->associate($this->comment->commentable);
 

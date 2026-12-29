@@ -5,7 +5,9 @@
 | Version | Supported          |
 | ------- | ------------------ |
 | 4.x     | :white_check_mark: |
-| 3.x     | :white_check_mark: |
+| 3.x     | :x:                |
+
+Fixes go into the latest 4.x release only. If you're on 3.x, [upgrade to 4.x](https://github.com/usamamuneerchaudhary/commentify/releases).
 
 ## Reporting a Vulnerability
 
