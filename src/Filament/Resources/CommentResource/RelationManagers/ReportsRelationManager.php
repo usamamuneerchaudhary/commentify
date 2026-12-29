@@ -13,10 +13,13 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Usamamuneerchaudhary\Commentify\Filament\Concerns\ChecksPluginAccess;
 use Usamamuneerchaudhary\Commentify\Models\CommentReport;
 
 class ReportsRelationManager extends RelationManager
 {
+    use ChecksPluginAccess;
+
     protected static string $relationship = 'reports';
 
     protected static ?string $title = 'Reports';
