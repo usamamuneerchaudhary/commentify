@@ -5,6 +5,7 @@ namespace Usamamuneerchaudhary\Commentify\Http\Livewire;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Gate;
@@ -135,7 +136,7 @@ class Comment extends Component
             return false;
         }
 
-        $this->commentNotice = $this->comment->isPending() && $this->commentSetting('require_approval', false)
+        $this->commentNotice = $this->comment->isPending() && $this->hidesWaitingComments()
             ? $this->postedMessage($this->comment)
             : '';
 
@@ -181,10 +182,25 @@ class Comment extends Component
     }
 
     /**
-     * Render this comment, its actions, and its replies.
+     * The replies this visitor may see. Protected, so the browser cannot call it for the stored rows.
+     *
+     * @return Collection<int, \Usamamuneerchaudhary\Commentify\Models\Comment>
+     */
+    protected function visibleReplies(): Collection
+    {
+        return $this->comment->visibleReplies($this->hidesWaitingComments());
+    }
+
+    /**
+     * Render this comment, its actions, and its replies. Renders nothing while the comment waits for approval,
+     * unless the viewer may edit it.
      */
     public function render(): Factory|Application|View|\Illuminate\Contracts\Foundation\Application|null
     {
+        if ($this->comment->isPending() && $this->hidesWaitingComments() && Gate::denies('update', $this->comment)) {
+            return view('commentify::livewire.comment-waiting');
+        }
+
         return view('commentify::livewire.comment');
     }
 
@@ -232,7 +248,7 @@ class Comment extends Component
         }
 
         $this->closeReplyForm();
-        $this->commentNotice = $reply->isPending() && $this->commentSetting('require_approval', false) ? $this->postedMessage($reply) : '';
+        $this->commentNotice = $reply->isPending() && $this->hidesWaitingComments() ? $this->postedMessage($reply) : '';
         $this->dispatch('refresh')->self();
     }
 

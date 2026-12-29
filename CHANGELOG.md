@@ -1,6 +1,20 @@
 # Changelog
 ## [Unreleased]
 
+## [4.9]
+
+### Security
+
+- With `require_approval` on, a page that was open before a comment was edited no longer shows the new text while it waits for approval. People who may edit the comment still see it.
+
+### Added
+
+- A package that extends the components can hide waiting comments while `require_approval` is off, by overriding `hidesWaitingComments()`. Commentify Pro 1.3 uses it for comments its spam filter holds.
+
+### Changed
+
+- The comment views ask the component for the replies to show. If you published `comment.blade.php` or `partials/comment-reply.blade.php`, replace `$comment->visibleReplies()` with `$this->visibleReplies()`. The old call keeps working while you use the free package alone.
+
 ## [4.8]
 
 ### Security
