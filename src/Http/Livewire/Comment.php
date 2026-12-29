@@ -53,6 +53,10 @@ class Comment extends Component
         'body' => '',
     ];
 
+    protected $listeners = [
+        'refresh' => '$refresh',
+    ];
+
     protected $validationAttributes = [
         'replyState.body' => 'Reply',
         'editState.body' => 'Reply',
@@ -93,7 +97,6 @@ class Comment extends Component
      *
      * @throws AuthorizationException
      */
-    #[On('refresh')]
     public function deleteComment(): void
     {
         $this->authorize('destroy', $this->comment);
@@ -138,7 +141,6 @@ class Comment extends Component
     /**
      * Validate and store a reply when this comment is a parent.
      */
-    #[On('refresh')]
     public function postReply(): void
     {
         if (config('commentify.read_only')) {

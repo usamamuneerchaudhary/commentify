@@ -70,7 +70,7 @@
                 {!! $comment->presenter()->replaceUserMentions($comment->presenter()->markdownBody()) !!}
             </p>
             <div class="flex items-center mt-4 space-x-4">
-                <livewire:like :$comment :key="$comment->id"/>
+                <livewire:like :$comment :key="'like-'.$comment->id"/>
                 @include('commentify::livewire.partials.comment-reply')
             </div>
         </article>
@@ -174,7 +174,7 @@
     @if($hasReplies)
         <article class="p-1 mb-1 ml-1 lg:ml-12 border-t border-gray-200 dark:border-gray-700 dark:bg-gray-900">
             @foreach($comment->children as $child)
-                <livewire:comment :comment="$child" :key="$child->id"/>
+                <livewire:comment :comment="$child" :key="'comment-'.$child->id"/>
             @endforeach
         </article>
     @endif

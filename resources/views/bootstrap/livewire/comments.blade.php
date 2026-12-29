@@ -109,7 +109,7 @@
                     @endauth
                     @if($comments->count())
                         @foreach($comments as $comment)
-                            <livewire:comment :$comment :key="$comment->id"/>
+                            <livewire:comment :$comment :key="'comment-'.$comment->id"/>
                         @endforeach
                         <div class="mt-4">
                             {{$comments->links()}}

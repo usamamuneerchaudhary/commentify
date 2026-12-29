@@ -9,7 +9,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
-use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Usamamuneerchaudhary\Commentify\Events\CommentPosted;
@@ -227,7 +226,6 @@ class Comments extends Component
     /**
      * Validate and store a new top-level comment, aborting when a listener cancels CommentPosting.
      */
-    #[On('refresh')]
     public function postComment(): void
     {
         if ($this->commentsAreReadOnly()) {
