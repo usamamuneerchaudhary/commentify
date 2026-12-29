@@ -176,7 +176,7 @@
     @endif
     @if($hasReplies)
         <article class="p-1 mb-1 ml-1 lg:ml-12 border-t border-gray-200 dark:border-gray-700 dark:bg-gray-900">
-            @foreach($comment->children as $child)
+            @foreach($comment->visibleReplies() as $child)
                 <livewire:comment :comment="$child" :key="'comment-'.$child->id"/>
             @endforeach
         </article>

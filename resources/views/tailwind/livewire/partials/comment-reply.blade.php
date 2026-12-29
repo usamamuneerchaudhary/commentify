@@ -15,11 +15,11 @@
             </div>
         @endif
     @endif
-    @if($comment->children->count())
+    @if($comment->visibleReplies()->count())
         <button type="button" wire:click="$toggle('hasReplies')"
                 class="flex items-center text-sm text-gray-500 hover:underline dark:text-gray-400">
             @if(!$hasReplies)
-                {{ __('commentify::commentify.comments.view_replies', ['count' => $comment->children->count()]) }}
+                {{ __('commentify::commentify.comments.view_replies', ['count' => $comment->visibleReplies()->count()]) }}
             @else
                 {{ __('commentify::commentify.comments.hide_replies') }}
             @endif

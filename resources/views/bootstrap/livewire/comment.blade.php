@@ -157,7 +157,7 @@
     @endif
     @if($hasReplies)
         <div class="ms-4 ps-3 border-start">
-            @foreach($comment->children as $child)
+            @foreach($comment->visibleReplies() as $child)
                 <livewire:comment :comment="$child" :key="'comment-'.$child->id"/>
             @endforeach
         </div>

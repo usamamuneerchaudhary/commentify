@@ -9,6 +9,7 @@ use Illuminate\Support\ServiceProvider;
 use Livewire\ComponentHookRegistry;
 use Livewire\Features\SupportLazyLoading\SupportLazyLoading;
 use Livewire\Livewire;
+use Usamamuneerchaudhary\Commentify\Events\CommentApproved;
 use Usamamuneerchaudhary\Commentify\Events\CommentPosted;
 use Usamamuneerchaudhary\Commentify\Http\Livewire\Comment;
 use Usamamuneerchaudhary\Commentify\Http\Livewire\Comments;
@@ -120,6 +121,7 @@ class CommentifyServiceProvider extends ServiceProvider
         $this->loadViewsFrom(__DIR__.'/../../resources/views/shared', 'commentify');
         $this->loadTranslationsFrom(__DIR__.'/../../lang', 'commentify');
         Event::listen(CommentPosted::class, SendCommentPostedNotification::class);
+        Event::listen(CommentApproved::class, [SendCommentPostedNotification::class, 'handleApproved']);
         $this->registerLazyComments();
         Livewire::component('comments', Comments::class);
         Livewire::component('comment', Comment::class);

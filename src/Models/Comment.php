@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Schema;
 use Usamamuneerchaudhary\Commentify\Database\Factories\CommentFactory;
+use Usamamuneerchaudhary\Commentify\Events\CommentApproved;
 use Usamamuneerchaudhary\Commentify\Models\Presenters\CommentPresenter;
 use Usamamuneerchaudhary\Commentify\Scopes\CommentScopes;
 use Usamamuneerchaudhary\Commentify\Scopes\HasLikes;
@@ -52,6 +53,18 @@ class Comment extends Model
     protected $withCount = [
         'likes',
     ];
+
+    /**
+     * Tell listeners when a waiting comment is approved, wherever that happens.
+     */
+    protected static function booted(): void
+    {
+        static::updated(function (Comment $comment): void {
+            if ($comment->wasChanged('is_approved') && $comment->isApproved()) {
+                event(new CommentApproved($comment));
+            }
+        });
+    }
 
     /**
      * Display helper for this comment.
@@ -101,6 +114,24 @@ class Comment extends Model
     public function children(): HasMany
     {
         return $this->hasMany(Comment::class, 'parent_id')->oldest();
+    }
+
+    /**
+     * Replies a visitor may see, oldest first. Waiting ones are left out while approval is on.
+     *
+     * @return Collection<int, Comment>
+     */
+    public function visibleReplies(): Collection
+    {
+        if (! $this->relationLoaded('children')) {
+            $this->load(['children' => fn ($query) => $query->with(['user', 'likes', 'children'])]);
+        }
+
+        if (! config('commentify.require_approval', false)) {
+            return $this->children;
+        }
+
+        return $this->children->filter(fn (Comment $reply): bool => $reply->isApproved())->values();
     }
 
     /**
