@@ -25,7 +25,7 @@
         }"
     @endif
 >
-    <section class="py-4 py-md-5">
+    <section id="comments" class="py-4 py-md-5">
         @includeIf('commentify-pro::partials.realtime', ['model' => $model])
         <div class="container">
             <div class="row justify-content-center">
@@ -89,7 +89,7 @@
                         <p class="text-muted mt-2">
                             {{ __('commentify::commentify.comments.or') }}
                             @if($loginUrl = \Usamamuneerchaudhary\Commentify\Support\LoginUrl::url())
-                                <a href="{{ $loginUrl }}" class="text-decoration-none">
+                                <a href="{{ $loginUrl }}" wire:click.prevent="logIn" class="text-decoration-none">
                                     {{ __('commentify::commentify.comments.login_to_comment') }}
                                 </a>
                             @else
@@ -99,7 +99,7 @@
                     @else
                         <p class="text-muted">
                             @if($loginUrl = \Usamamuneerchaudhary\Commentify\Support\LoginUrl::url())
-                                <a href="{{ $loginUrl }}" class="text-decoration-none">
+                                <a href="{{ $loginUrl }}" wire:click.prevent="logIn" class="text-decoration-none">
                                     {{ __('commentify::commentify.comments.login_to_comment') }}
                                 </a>
                             @else

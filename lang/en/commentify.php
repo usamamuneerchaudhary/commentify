@@ -10,6 +10,7 @@ return [
         'posted' => 'Comment Posted Successfully!',
         'awaiting_approval' => 'Thanks. Your comment will show here once it has been approved.',
         'too_many_comments' => 'You are posting too quickly. Try again in :seconds seconds.',
+        'login_to_like' => 'Log in to like this comment.',
         'loading' => 'Loading comments',
         'edit' => 'Edit',
         'delete' => 'Delete',

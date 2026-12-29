@@ -265,4 +265,14 @@ class CommentsComponentTest extends TestCase
         $this->assertStringContainsString('<strong>hello</strong>', $html);
         $this->assertStringNotContainsString('<script>', $html);
     }
+
+    public function test_logging_in_to_comment_brings_people_back(): void
+    {
+        Livewire::test(Comments::class, ['model' => $this->article])
+            ->assertSeeHtml('wire:click.prevent="logIn"')
+            ->call('logIn')
+            ->assertRedirectContains(route('login'));
+
+        $this->assertStringEndsWith('#comments', session('url.intended'));
+    }
 }

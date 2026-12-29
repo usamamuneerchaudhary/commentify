@@ -50,7 +50,7 @@
                                         </button>
                                     </li>
                                 @endcan
-                                @if(config('commentify.enable_reporting', true))
+                                @if($this->viewerMayReport())
                                     @php
                                         $isOwnComment = auth()->check() && auth()->id() == $comment->user_id && ! $comment->isGuest();
                                     @endphp

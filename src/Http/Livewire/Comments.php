@@ -14,13 +14,14 @@ use Livewire\WithPagination;
 use Usamamuneerchaudhary\Commentify\Http\Livewire\Concerns\PostsGuestComments;
 use Usamamuneerchaudhary\Commentify\Http\Livewire\Concerns\PreviewsMarkdown;
 use Usamamuneerchaudhary\Commentify\Http\Livewire\Concerns\SavesComments;
+use Usamamuneerchaudhary\Commentify\Http\Livewire\Concerns\SendsGuestsToLogin;
 use Usamamuneerchaudhary\Commentify\Models\Comment;
 use Usamamuneerchaudhary\Commentify\Support\CommentTree;
 use Usamamuneerchaudhary\Commentify\Support\MentionSearch;
 
 class Comments extends Component
 {
-    use AuthorizesRequests, PostsGuestComments, PreviewsMarkdown, SavesComments, WithPagination;
+    use AuthorizesRequests, PostsGuestComments, PreviewsMarkdown, SavesComments, SendsGuestsToLogin, WithPagination;
 
     public Model $model;
 

@@ -17,6 +17,7 @@ return [
     'default_sort' => 'newest', // newest, oldest, most_liked, most_replied
     'enable_sorting' => true, // set to false to disable sorting functionality
     'enable_reporting' => true, // set to false to disable comment reporting
+    'guest_reports' => true, // set to false so only signed-in users can report. A guest report stores their IP address and browser
     'report_reasons' => ['spam', 'inappropriate', 'offensive', 'other'], // predefined report reasons (optional, currently using free text)
     'theme' => 'auto', // light, dark, auto - controls theme mode for comment components
     'enable_emoji_picker' => true, // set to false to disable emoji picker
@@ -31,6 +32,7 @@ return [
         'require_email' => true,
         'show_gravatar' => true,
     ],
+    'guest_likes' => true, // set to false so only signed-in users can like. A guest like stores their IP address and browser
     'max_length' => 10000, // most characters in a comment, reply or edit. 0 for no limit
     'link_rel' => 'nofollow ugc noopener', // rel on links to other sites. null to leave it out
     'allow_images' => true, // false shows an image from another site as a link to it

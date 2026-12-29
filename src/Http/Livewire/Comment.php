@@ -14,6 +14,7 @@ use Usamamuneerchaudhary\Commentify\Http\Livewire\Concerns\PostsGuestComments;
 use Usamamuneerchaudhary\Commentify\Http\Livewire\Concerns\PreviewsMarkdown;
 use Usamamuneerchaudhary\Commentify\Http\Livewire\Concerns\SavesComments;
 use Usamamuneerchaudhary\Commentify\Models\CommentReport;
+use Usamamuneerchaudhary\Commentify\Support\IntegerAuthId;
 use Usamamuneerchaudhary\Commentify\Support\MentionSearch;
 
 class Comment extends Component
@@ -227,11 +228,20 @@ class Comment extends Component
     }
 
     /**
+     * Whether this viewer may report the comment.
+     */
+    public function viewerMayReport(): bool
+    {
+        return $this->commentSetting('enable_reporting', true)
+            && (auth()->check() || $this->commentSetting('guest_reports', true));
+    }
+
+    /**
      * Store a report for this comment from the current viewer.
      */
     public function reportComment(): void
     {
-        if (! config('commentify.enable_reporting', true)) {
+        if (! $this->viewerMayReport()) {
             return;
         }
 
@@ -252,6 +262,8 @@ class Comment extends Component
             'reportState.additional_details' => 'nullable|max:500',
         ]);
 
+        $this->spendCommentRateLimit('reportState.reason', 'report');
+
         $reason = $this->reportState['reason'];
         if (! empty($this->reportState['additional_details'])) {
             $reason .= ': '.$this->reportState['additional_details'];
@@ -260,8 +272,8 @@ class Comment extends Component
         $report = CommentReport::create([
             'comment_id' => $this->comment->id,
             'user_id' => auth()->id(),
-            'ip' => request()->ip(),
-            'user_agent' => request()->userAgent(),
+            'ip' => IntegerAuthId::get() === null ? request()->ip() : null,
+            'user_agent' => IntegerAuthId::get() === null ? request()->userAgent() : null,
             'reason' => $reason,
             'status' => 'pending',
         ]);
