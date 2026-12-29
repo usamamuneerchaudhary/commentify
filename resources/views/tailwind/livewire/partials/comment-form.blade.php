@@ -20,6 +20,7 @@
             </div>
         @endif
         @csrf
+        @include('commentify::livewire.partials.honeypot')
         @include('commentify::livewire.partials.guest-fields', [
             'showGuestFields' => $this->guestCommentsAllowed(),
         ])

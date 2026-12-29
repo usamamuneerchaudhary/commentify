@@ -75,6 +75,9 @@
             </div>
         </article>
     @endif
+    @if ($commentNotice !== '')
+        <p class="px-6 pb-4 text-sm text-gray-600 dark:text-gray-400" role="status">{{ $commentNotice }}</p>
+    @endif
     @if($isReplying)
         @include('commentify::livewire.partials.comment-form',[
            'method'=>'postReply',

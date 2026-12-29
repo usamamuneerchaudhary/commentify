@@ -7,6 +7,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Application;
 use Livewire\Component;
 use Usamamuneerchaudhary\Commentify\Events\CommentLiked;
+use Usamamuneerchaudhary\Commentify\Events\CommentUnliked;
 use Usamamuneerchaudhary\Commentify\Models\Comment;
 use Usamamuneerchaudhary\Commentify\Support\IntegerAuthId;
 
@@ -57,6 +58,10 @@ class Like extends Component
             $this->comment->removeLike();
 
             $this->count--;
+
+            if (($userId = IntegerAuthId::get()) !== null) {
+                event(new CommentUnliked($this->comment, $userId));
+            }
         } elseif (($userId = IntegerAuthId::get()) !== null) {
             $this->comment->likes()->create([
                 'user_id' => $userId,
@@ -64,9 +69,7 @@ class Like extends Component
 
             $this->count++;
 
-            if (config('commentify.enable_notifications', false)) {
-                event(new CommentLiked($this->comment, $userId));
-            }
+            event(new CommentLiked($this->comment, $userId));
         } elseif ($ip && $userAgent) {
             $this->comment->likes()->create([
                 'ip' => $ip,

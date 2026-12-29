@@ -31,8 +31,9 @@ return [
         'require_email' => true,
         'show_gravatar' => true,
     ],
-    'honeypot' => true,
-    'rate_limit' => [
+    'max_length' => 10000, // most characters in a comment, reply or edit. 0 for no limit
+    'honeypot' => true, // a hidden field that only bots fill in. Their comment is dropped
+    'rate_limit' => [ // comments and replies together, per user or per IP address
         'enabled' => true,
         'max_attempts' => 5,
         'decay_seconds' => 60,

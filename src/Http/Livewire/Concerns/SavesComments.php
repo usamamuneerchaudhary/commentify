@@ -1,0 +1,109 @@
+<?php
+
+namespace Usamamuneerchaudhary\Commentify\Http\Livewire\Concerns;
+
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\ValidationException;
+use Usamamuneerchaudhary\Commentify\Events\CommentPosted;
+use Usamamuneerchaudhary\Commentify\Events\CommentPosting;
+use Usamamuneerchaudhary\Commentify\Models\Comment;
+
+/**
+ * The checks and events that a comment and a reply share.
+ */
+trait SavesComments
+{
+    /**
+     * Honeypot. People never see the field, so only a bot fills it in.
+     */
+    public string $commentifyTrap = '';
+
+    /**
+     * What the visitor is told after a comment, a reply, or a report. Unlike a flash message, it stays
+     * when something else on the page updates.
+     */
+    public string $commentNotice = '';
+
+    /**
+     * How many comments a visitor may post inside the rate-limit window.
+     */
+    protected function commentRateLimitMax(): int
+    {
+        return (int) $this->commentSetting('rate_limit.max_attempts', 5);
+    }
+
+    /**
+     * Whether the hidden field came back filled in.
+     */
+    protected function commentTrapWasFilled(): bool
+    {
+        return $this->commentSetting('honeypot', true) && $this->commentifyTrap !== '';
+    }
+
+    /**
+     * Validation rules every comment body follows, for new comments, replies, and edits.
+     *
+     * @return list<string>
+     */
+    protected function commentBodyRules(): array
+    {
+        $max = (int) $this->commentSetting('max_length', 10000);
+
+        return $max > 0 ? ['required', 'string', 'max:'.$max] : ['required', 'string'];
+    }
+
+    /**
+     * Count this against the visitor's limit, or refuse it with an error on the given field.
+     * Comments and replies count together. Reports have a count of their own.
+     *
+     * @throws ValidationException
+     */
+    protected function spendCommentRateLimit(string $field, string $kind = 'post'): void
+    {
+        if (! $this->commentSetting('rate_limit.enabled', true)) {
+            return;
+        }
+
+        $key = "commentify:{$kind}:".(auth()->id() ?? request()->ip());
+
+        if (RateLimiter::tooManyAttempts($key, $this->commentRateLimitMax())) {
+            throw ValidationException::withMessages([
+                $field => __('commentify::commentify.comments.too_many_comments', ['seconds' => RateLimiter::availableIn($key)]),
+            ]);
+        }
+
+        $this->commentNotice = '';
+        RateLimiter::hit($key, (int) $this->commentSetting('rate_limit.decay_seconds', 60));
+    }
+
+    /**
+     * Dispatch CommentPosting, save, then dispatch CommentPosted. Returns false with a flash message
+     * when a listener cancels or the save fails.
+     */
+    protected function persistComment(Comment $comment): bool
+    {
+        $posting = new CommentPosting($comment);
+        event($posting);
+
+        if ($posting->isCancelled() || ! $comment->save()) {
+            session()->flash('message', $posting->reason ?: __('commentify::commentify.comments.read_only_message'));
+            session()->flash('alertType', 'warning');
+
+            return false;
+        }
+
+        event(new CommentPosted($comment));
+
+        return true;
+    }
+
+    /**
+     * What the writer is told after posting.
+     */
+    protected function postedMessage(Comment $comment): string
+    {
+        return $comment->isApproved() || ! $this->commentSetting('require_approval', false)
+            ? __('commentify::commentify.comments.posted')
+            : __('commentify::commentify.comments.awaiting_approval');
+    }
+}

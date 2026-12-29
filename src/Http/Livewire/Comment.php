@@ -9,16 +9,16 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Livewire\Attributes\On;
 use Livewire\Component;
-use Usamamuneerchaudhary\Commentify\Events\CommentPosted;
 use Usamamuneerchaudhary\Commentify\Events\CommentReported;
 use Usamamuneerchaudhary\Commentify\Http\Livewire\Concerns\PostsGuestComments;
 use Usamamuneerchaudhary\Commentify\Http\Livewire\Concerns\PreviewsMarkdown;
+use Usamamuneerchaudhary\Commentify\Http\Livewire\Concerns\SavesComments;
 use Usamamuneerchaudhary\Commentify\Models\CommentReport;
 use Usamamuneerchaudhary\Commentify\Support\MentionSearch;
 
 class Comment extends Component
 {
-    use AuthorizesRequests, PostsGuestComments, PreviewsMarkdown;
+    use AuthorizesRequests, PostsGuestComments, PreviewsMarkdown, SavesComments;
 
     public $comment;
 
@@ -85,7 +85,7 @@ class Comment extends Component
     {
         $this->authorize('update', $this->comment);
         $this->validate([
-            'editState.body' => 'required|min:2',
+            'editState.body' => [...$this->commentBodyRules(), 'min:2'],
         ]);
         $this->comment->update($this->editState);
         $this->isEditing = false;
@@ -156,8 +156,14 @@ class Comment extends Component
             return;
         }
 
+        if ($this->commentTrapWasFilled()) {
+            $this->closeReplyForm();
+
+            return;
+        }
+
         $rules = [
-            'replyState.body' => 'required',
+            'replyState.body' => $this->commentBodyRules(),
         ];
 
         if ($this->guestCommentsAllowed()) {
@@ -165,6 +171,7 @@ class Comment extends Component
         }
 
         $this->validate($rules);
+        $this->spendCommentRateLimit('replyState.body');
 
         $reply = $this->comment->children()->make($this->replyState);
         $this->associateCommentAuthor($reply);
@@ -173,19 +180,27 @@ class Comment extends Component
         // Set approval status based on config
         $reply->is_approved = ! config('commentify.require_approval', false);
 
-        $reply->save();
-
-        if (config('commentify.enable_notifications', false)) {
-            event(new CommentPosted($reply));
+        if (! $this->persistComment($reply)) {
+            return;
         }
 
+        $this->closeReplyForm();
+        $this->commentNotice = $reply->isPending() && $this->commentSetting('require_approval', false) ? $this->postedMessage($reply) : '';
+        $this->dispatch('refresh')->self();
+    }
+
+    /**
+     * Empty the reply form and close it.
+     */
+    protected function closeReplyForm(): void
+    {
         $this->replyState = [
             'body' => '',
         ];
         $this->resetGuestFields();
+        $this->commentifyTrap = '';
         $this->isReplying = false;
         $this->showOptions = false;
-        $this->dispatch('refresh')->self();
     }
 
     /**
@@ -251,16 +266,16 @@ class Comment extends Component
             'status' => 'pending',
         ]);
 
-        if (config('commentify.enable_notifications', false)) {
-            event(new CommentReported($this->comment, $report));
-        }
+        event(new CommentReported($this->comment, $report));
 
         $this->reportState = ['reason' => '', 'additional_details' => ''];
         $this->isReporting = false;
         $this->alreadyReported = false;
         $this->showOptions = false;
 
-        session()->flash('message', __('commentify::commentify.comments.report_submitted'));
+        $this->commentNotice = __('commentify::commentify.comments.report_submitted');
+
+        session()->flash('message', $this->commentNotice);
         session()->flash('alertType', 'success');
     }
 
