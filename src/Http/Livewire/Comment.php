@@ -84,6 +84,10 @@ class Comment extends Component
      */
     public function editComment(): void
     {
+        if ($this->comment->trashed()) {
+            return;
+        }
+
         $this->authorize('update', $this->comment);
         $this->validate([
             'editState.body' => [...$this->commentBodyRules(), 'min:2'],
@@ -153,7 +157,7 @@ class Comment extends Component
 
         $this->authorize('create', \Usamamuneerchaudhary\Commentify\Models\Comment::class);
 
-        if (! $this->comment->isParent()) {
+        if (! $this->comment->isParent() || $this->comment->trashed()) {
             return;
         }
 
@@ -233,7 +237,8 @@ class Comment extends Component
     public function viewerMayReport(): bool
     {
         return $this->commentSetting('enable_reporting', true)
-            && (auth()->check() || $this->commentSetting('guest_reports', true));
+            && (auth()->check() || $this->commentSetting('guest_reports', true))
+            && ! $this->comment->trashed();
     }
 
     /**

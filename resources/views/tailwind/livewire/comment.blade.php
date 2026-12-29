@@ -1,5 +1,12 @@
 <div>
-    @if($isEditing)
+    @if($comment->trashed())
+        <article id="comment-{{ $comment->id }}" class="p-6 mb-1 text-base bg-white rounded-lg dark:bg-gray-900">
+            <p class="text-gray-500 dark:text-gray-400 italic">{{ __('commentify::commentify.comments.deleted_placeholder') }}</p>
+            <div class="flex items-center mt-4 space-x-4">
+                @include('commentify::livewire.partials.comment-reply')
+            </div>
+        </article>
+    @elseif($isEditing)
         @include('commentify::livewire.partials.comment-form',[
             'method'=>'editComment',
             'state'=>'editState',
@@ -78,7 +85,7 @@
     @if ($commentNotice !== '')
         <p class="px-6 pb-4 text-sm text-gray-600 dark:text-gray-400" role="status">{{ $commentNotice }}</p>
     @endif
-    @if($isReplying)
+    @if($isReplying && ! $comment->trashed())
         @include('commentify::livewire.partials.comment-form',[
            'method'=>'postReply',
            'state'=>'replyState',
@@ -87,7 +94,7 @@
            'button'=> __('commentify::commentify.comments.post_reply')
        ])
     @endif
-    @if($isReporting)
+    @if($isReporting && ! $comment->trashed())
         <div class="p-4 mb-4 bg-white rounded-lg dark:bg-gray-900 border border-gray-200 dark:border-gray-700">
             @if($alreadyReported)
                 <div class="text-center py-4">

@@ -51,6 +51,10 @@ class Like extends Component
      */
     public function viewerMayLike(): bool
     {
+        if ($this->comment->trashed()) {
+            return false;
+        }
+
         $policy = Gate::getPolicyFor($this->comment);
 
         if ($policy !== null && method_exists($policy, 'like')) {

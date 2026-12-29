@@ -1,6 +1,6 @@
 @if(config('commentify.comment_nesting') === true)
     @if(auth()->check() || config('commentify.allow_guests', false))
-        @if($comment->isParent())
+        @if($comment->isParent() && ! $comment->trashed())
             <button type="button" wire:click="$toggle('isReplying')"
                     class="flex items-center text-sm text-gray-500 hover:underline dark:text-gray-400">
                 <svg aria-hidden="true" class="mr-1 w-4 h-4" fill="none" stroke="currentColor"

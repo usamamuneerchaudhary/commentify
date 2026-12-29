@@ -16,6 +16,7 @@ return [
     'read_only' => false, // set to true if you want to make comments read only
     'default_sort' => 'newest', // newest, oldest, most_liked, most_replied
     'enable_sorting' => true, // set to false to disable sorting functionality
+    'deleted_comments' => 'hide', // hide (default) hides the replies too. placeholder keeps them under "This comment was removed."
     'enable_reporting' => true, // set to false to disable comment reporting
     'guest_reports' => true, // set to false so only signed-in users can report. A guest report stores their IP address and browser
     'report_reasons' => ['spam', 'inappropriate', 'offensive', 'other'], // predefined report reasons (optional, currently using free text)
