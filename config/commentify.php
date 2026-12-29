@@ -41,7 +41,7 @@ return [
         'min_length' => 2,
         'throttle_attempts' => 20,
         'throttle_decay_seconds' => 60,
-        'handle_column' => null,
+        'handle_column' => null, // e.g. 'username'. Without one, @jane_doe finds the user named Jane Doe
     ],
     'schema_org' => false,
     'replies_per_page' => 5,

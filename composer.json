@@ -46,7 +46,8 @@
             "tests/TestCase.php",
             "tests/stubs/ArticleStub.php",
             "tests/stubs/CommentStub.php",
-            "tests/stubs/EpisodeStub.php"
+            "tests/stubs/EpisodeStub.php",
+            "tests/stubs/InteractsWithComments.php"
         ]
     },
     "scripts": {

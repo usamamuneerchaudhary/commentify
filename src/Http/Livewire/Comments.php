@@ -9,7 +9,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
-use Illuminate\Support\Str;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -19,6 +18,7 @@ use Usamamuneerchaudhary\Commentify\Http\Livewire\Concerns\PostsGuestComments;
 use Usamamuneerchaudhary\Commentify\Http\Livewire\Concerns\PreviewsMarkdown;
 use Usamamuneerchaudhary\Commentify\Models\Comment;
 use Usamamuneerchaudhary\Commentify\Support\CommentTree;
+use Usamamuneerchaudhary\Commentify\Support\MentionSearch;
 
 class Comments extends Component
 {
@@ -304,11 +304,7 @@ class Comments extends Component
      */
     public function getUsers(string $searchTerm): void
     {
-        if (! empty($searchTerm)) {
-            $this->users = config('commentify.user_model')::where('name', 'like', '%'.$searchTerm.'%')->take(5)->get();
-        } else {
-            $this->users = [];
-        }
+        $this->users = MentionSearch::search($searchTerm);
     }
 
     /**
@@ -317,11 +313,7 @@ class Comments extends Component
     public function selectUser(string $userName): void
     {
         if ($this->newCommentState['body']) {
-            $this->newCommentState['body'] = preg_replace(
-                '/@(\w+)$/',
-                '@'.str_replace(' ', '_', Str::lower($userName)).' ',
-                $this->newCommentState['body']
-            );
+            $this->newCommentState['body'] = MentionSearch::complete($this->newCommentState['body'], $userName);
             $this->users = [];
         }
     }

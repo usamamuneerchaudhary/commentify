@@ -2,6 +2,7 @@
 
 namespace Usamamuneerchaudhary\Commentify\Models;
 
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -100,6 +101,16 @@ class Comment extends Model
     public function children(): HasMany
     {
         return $this->hasMany(Comment::class, 'parent_id')->oldest();
+    }
+
+    /**
+     * The people this comment mentions, in the order it names them.
+     *
+     * @return Collection<int, Model>
+     */
+    public function mentionedUsers(): Collection
+    {
+        return $this->presenter()->mentionedUsers();
     }
 
     /**

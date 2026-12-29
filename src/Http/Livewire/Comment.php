@@ -7,7 +7,6 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
-use Illuminate\Support\Str;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Usamamuneerchaudhary\Commentify\Events\CommentPosted;
@@ -15,6 +14,7 @@ use Usamamuneerchaudhary\Commentify\Events\CommentReported;
 use Usamamuneerchaudhary\Commentify\Http\Livewire\Concerns\PostsGuestComments;
 use Usamamuneerchaudhary\Commentify\Http\Livewire\Concerns\PreviewsMarkdown;
 use Usamamuneerchaudhary\Commentify\Models\CommentReport;
+use Usamamuneerchaudhary\Commentify\Support\MentionSearch;
 
 class Comment extends Component
 {
@@ -192,13 +192,10 @@ class Comment extends Component
     public function selectUser($userName): void
     {
         if ($this->replyState['body']) {
-            $this->replyState['body'] = preg_replace('/@(\w+)$/', '@'.str_replace(' ', '_', Str::lower($userName)).' ',
-                $this->replyState['body']);
-            //            $this->replyState['body'] =$userName;
+            $this->replyState['body'] = MentionSearch::complete($this->replyState['body'], (string) $userName);
             $this->users = [];
         } elseif ($this->editState['body']) {
-            $this->editState['body'] = preg_replace('/@(\w+)$/', '@'.str_replace(' ', '_', Str::lower($userName)).' ',
-                $this->editState['body']);
+            $this->editState['body'] = MentionSearch::complete($this->editState['body'], (string) $userName);
             $this->users = [];
         }
     }
@@ -209,11 +206,7 @@ class Comment extends Component
     #[On('getUsers')]
     public function getUsers($searchTerm): void
     {
-        if (! empty($searchTerm)) {
-            $this->users = config('commentify.user_model')::where('name', 'like', '%'.$searchTerm.'%')->take(5)->get();
-        } else {
-            $this->users = [];
-        }
+        $this->users = MentionSearch::search((string) $searchTerm);
     }
 
     /**

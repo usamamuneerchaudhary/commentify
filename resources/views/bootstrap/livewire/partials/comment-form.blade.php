@@ -38,12 +38,9 @@
                     const textarea = event.target;
                     const cursorPosition = textarea.selectionStart;
                     const textBeforeCursor = textarea.value.substring(0, cursorPosition);
-                    const atSymbolPosition = textBeforeCursor.lastIndexOf('@');
-                    if (atSymbolPosition !== -1) {
-                        const searchTerm = textBeforeCursor.substring(atSymbolPosition + 1);
-                        if (searchTerm.trim().length > 0) {
-                            this.$wire.getUsers(searchTerm);
-                        }
+                    const mention = textBeforeCursor.match(/(?:^|[\s(])@([\p{L}\p{N}_.-]+)$/u);
+                    if (mention) {
+                        this.$wire.getUsers(mention[1]);
                     }
                     this.autoGrow();
                 },
