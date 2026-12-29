@@ -2,6 +2,8 @@
 
 namespace Usamamuneerchaudhary\Commentify\Models;
 
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,12 +12,34 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Schema;
 use Usamamuneerchaudhary\Commentify\Database\Factories\CommentFactory;
+use Usamamuneerchaudhary\Commentify\Events\CommentApproved;
 use Usamamuneerchaudhary\Commentify\Models\Presenters\CommentPresenter;
 use Usamamuneerchaudhary\Commentify\Scopes\CommentScopes;
 use Usamamuneerchaudhary\Commentify\Scopes\HasLikes;
 use Usamamuneerchaudhary\Commentify\Support\GuestAvatar;
 use Usamamuneerchaudhary\Commentify\Support\IntegerAuthId;
 
+/**
+ * @property int $id
+ * @property int|null $user_id
+ * @property int|null $parent_id
+ * @property string $body
+ * @property bool $is_approved
+ * @property string $commentable_type
+ * @property int $commentable_id
+ * @property string|null $guest_name
+ * @property string|null $guest_email
+ * @property string|null $ip
+ * @property string|null $user_agent
+ * @property CarbonInterface|null $created_at
+ * @property CarbonInterface|null $updated_at
+ * @property CarbonInterface|null $deleted_at
+ * @property int $likes_count
+ * @property-read Model|null $user
+ * @property-read Comment|null $parent
+ * @property-read Model|null $commentable
+ * @property-read Collection<int, CommentReport> $reports
+ */
 class Comment extends Model
 {
     use CommentScopes, HasFactory, HasLikes, SoftDeletes;
@@ -53,6 +77,18 @@ class Comment extends Model
     ];
 
     /**
+     * Tell listeners when a waiting comment is approved, wherever that happens.
+     */
+    protected static function booted(): void
+    {
+        static::updated(function (Comment $comment): void {
+            if ($comment->wasChanged('is_approved') && $comment->isApproved()) {
+                event(new CommentApproved($comment));
+            }
+        });
+    }
+
+    /**
      * Display helper for this comment.
      */
     public function presenter(): CommentPresenter
@@ -86,6 +122,8 @@ class Comment extends Model
 
     /**
      * The comment this one replies to.
+     *
+     * @return BelongsTo<Comment, $this>
      */
     public function parent(): BelongsTo
     {
@@ -103,6 +141,34 @@ class Comment extends Model
     }
 
     /**
+     * Replies a visitor may see, oldest first. Waiting ones are left out while approval is on.
+     *
+     * @return Collection<int, Comment>
+     */
+    public function visibleReplies(): Collection
+    {
+        if (! $this->relationLoaded('children')) {
+            $this->load(['children' => fn ($query) => $query->with(['user', 'likes', 'children'])]);
+        }
+
+        if (! config('commentify.require_approval', false)) {
+            return $this->children;
+        }
+
+        return $this->children->filter(fn (Comment $reply): bool => $reply->isApproved())->values();
+    }
+
+    /**
+     * The people this comment mentions, in the order it names them.
+     *
+     * @return Collection<int, Model>
+     */
+    public function mentionedUsers(): Collection
+    {
+        return $this->presenter()->mentionedUsers();
+    }
+
+    /**
      * The model this comment was left on.
      *
      * @return MorphTo<Model, $this>
@@ -114,6 +180,8 @@ class Comment extends Model
 
     /**
      * Reports filed against this comment.
+     *
+     * @return HasMany<CommentReport, $this>
      */
     public function reports(): HasMany
     {

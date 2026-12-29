@@ -1,9 +1,12 @@
 <?php
 
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Usamamuneerchaudhary\Commentify\Http\Livewire\Like;
+use Usamamuneerchaudhary\Commentify\Models\Comment;
 use Usamamuneerchaudhary\Commentify\Models\User;
+use Usamamuneerchaudhary\Commentify\Traits\HasCommentBan;
 
 class LikeComponentTest extends TestCase
 {
@@ -122,5 +125,45 @@ class LikeComponentTest extends TestCase
             ->assertSet('count', 1);
 
         $this->assertSame(1, $this->comment->likes()->count());
+    }
+
+    public function test_guest_likes_can_be_turned_off(): void
+    {
+        config(['commentify.guest_likes' => false]);
+
+        Livewire::test(Like::class, ['comment' => $this->comment])
+            ->call('like')
+            ->assertSet('count', 0)
+            ->assertSeeHtml('wire:click="logIn"')
+            ->call('logIn')
+            ->assertRedirectContains(route('login'));
+        $this->assertSame(0, $this->comment->likes()->count());
+
+        Livewire::actingAs($this->user)->test(Like::class, ['comment' => $this->comment])
+            ->call('like')
+            ->assertSet('count', 1);
+    }
+
+    public function test_someone_banned_from_commenting_cannot_like(): void
+    {
+        $this->user->comment_banned_until = now()->addDay();
+        $banned = new class extends User
+        {
+            use HasCommentBan;
+        };
+        $banned->forceFill($this->user->getAttributes());
+
+        Livewire::actingAs($banned)->test(Like::class, ['comment' => $this->comment])->call('like');
+
+        $this->assertSame(0, $this->comment->likes()->count());
+    }
+
+    public function test_a_policy_without_a_like_method_still_allows_likes(): void
+    {
+        Gate::policy(Comment::class, stdClass::class);
+
+        Livewire::actingAs($this->user)->test(Like::class, ['comment' => $this->comment])
+            ->call('like')
+            ->assertSet('count', 1);
     }
 }

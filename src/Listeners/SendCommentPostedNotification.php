@@ -3,6 +3,7 @@
 namespace Usamamuneerchaudhary\Commentify\Listeners;
 
 use Illuminate\Database\Eloquent\Model;
+use Usamamuneerchaudhary\Commentify\Events\CommentApproved;
 use Usamamuneerchaudhary\Commentify\Events\CommentPosted;
 use Usamamuneerchaudhary\Commentify\Models\Comment;
 use Usamamuneerchaudhary\Commentify\Notifications\CommentPostedNotification;
@@ -41,6 +42,14 @@ class SendCommentPostedNotification
         }
 
         $recipient->notify((new CommentPostedNotification($event))->afterCommit());
+    }
+
+    /**
+     * A comment that had to wait notifies people once it is approved.
+     */
+    public function handleApproved(CommentApproved $event): void
+    {
+        $this->handle(new CommentPosted($event->comment));
     }
 
     /**

@@ -1,6 +1,52 @@
 # Changelog
 ## [Unreleased]
 
+## [4.6]
+
+### Security
+
+- A user's name can no longer run script from the @mention list. The list put the name straight into its click handler. If you published the views, copy `partials/dropdowns/users.blade.php` again.
+
+### Added
+
+- `CommentApproved`, dispatched when a waiting comment is approved, whether in Filament or in your own code. With notifications on, the people a waiting comment would have notified now hear about it once it is approved.
+- `rate_limit` and `honeypot` now work. Comments and replies share one limit per user, or per IP address for guests. Published views need `@include('commentify::livewire.partials.honeypot')` in the comment form.
+- `max_length` (10,000 characters by default) for comments, replies, and edits.
+- `link_rel` adds `nofollow ugc noopener` to links that leave your site.
+- `allow_images`. Turn it off to show an image as a link to it.
+- `guest_likes`. Turn it off so only signed-in users can like. A guest who presses Like goes to the login page. `CommentPolicy::like()` decides, and a policy of your own without that method keeps working as before.
+- `mentions.handle_column` is used for the list, the text it inserts, and the link.
+- `deleted_comments`. Set it to `placeholder` to keep the replies to a deleted comment under "This comment was removed." The default still hides both.
+- `guest_reports`. Turn it off so only signed-in users can report.
+- `Commentify::limitMentionsUsing()` limits who the @mention list finds and links, such as to active accounts.
+- `Comment::mentionedUsers()`, so your own listener can tell people they were mentioned.
+- Property and relation types on `Comment`, so Larastan understands it in your app.
+- `Comment::visibleReplies()`, which leaves out waiting replies while approval is on.
+
+### Changed
+
+- `CommentPosted`, `CommentLiked`, and `CommentReported` are dispatched whether or not `enable_notifications` is on, and `CommentUnliked` is dispatched at all. A listener that should follow the setting has to check it. The package's own listener does.
+- `CommentPosting` is dispatched for replies as well as comments, so a listener can cancel either.
+- The log-in link sets Laravel's intended address, so people come back to the comments after they log in.
+- Reports follow `rate_limit`, with a count of their own. A signed-in user's report no longer stores their IP address and browser.
+- @mention search needs `mentions.min_length` characters and an account (or `allow_guests`), and follows the `mentions` throttle settings.
+- The Tailwind views use a plain button instead of `<flux:button>`. `livewire/flux` stays a requirement until 5.0, because published views may still use it.
+
+### Fixed
+
+- Deleting a comment no longer posts a half-written comment or reply, or shows "required" errors on every other comment.
+- Deleting a reply removes it from the page straight away. The views used the bare comment id as a component key, which Livewire loses, so the first refresh skipped every comment. If you published the views, use `'comment-'.$comment->id` and `'like-'.$comment->id`.
+- Opening the replies no longer shows ones that are waiting for approval.
+- Links to a comment, such as the one in a notification, now land on it. Nothing on the page had the id they point to.
+- @mentions of a name with a space link to that person.
+- @mentions inside links, addresses, code, and email addresses are left alone. They used to break the link.
+- Opening replies works when Eloquent lazy loading is prevented.
+- A deleted comment can no longer be edited, replied to, liked, or reported from a page that was already open.
+- Someone banned from commenting can no longer like comments.
+- After posting, the writer is told when their comment is waiting for approval, and a report is confirmed on the page.
+
+## [4.5]
+
 ### Fixed
 
 - Likes respect `read_only`. The Livewire like action does nothing while comments are read-only, and the like button renders disabled. `Like::commentSetting()` and `Like::likesAreLocked()` are hooks another package can override.

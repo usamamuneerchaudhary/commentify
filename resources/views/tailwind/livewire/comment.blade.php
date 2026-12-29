@@ -1,5 +1,12 @@
 <div>
-    @if($isEditing)
+    @if($comment->trashed())
+        <article id="comment-{{ $comment->id }}" class="p-6 mb-1 text-base bg-white rounded-lg dark:bg-gray-900">
+            <p class="text-gray-500 dark:text-gray-400 italic">{{ __('commentify::commentify.comments.deleted_placeholder') }}</p>
+            <div class="flex items-center mt-4 space-x-4">
+                @include('commentify::livewire.partials.comment-reply')
+            </div>
+        </article>
+    @elseif($isEditing)
         @include('commentify::livewire.partials.comment-form',[
             'method'=>'editComment',
             'state'=>'editState',
@@ -8,7 +15,7 @@
             'button'=> __('commentify::commentify.comments.edit_comment')
         ])
     @else
-        <article class="p-6 mb-1 text-base bg-white rounded-lg dark:bg-gray-900">
+        <article id="comment-{{ $comment->id }}" class="p-6 mb-1 text-base bg-white rounded-lg dark:bg-gray-900">
             <footer class="flex justify-between items-center mb-1">
                 <div class="flex items-center">
                     <p class="inline-flex items-center mr-3 text-sm text-gray-900 dark:text-white">
@@ -50,7 +57,7 @@
                                         </button>
                                     </li>
                                 @endcan
-                                @if(config('commentify.enable_reporting', true))
+                                @if($this->viewerMayReport())
                                     @php
                                         $isOwnComment = auth()->check() && auth()->id() == $comment->user_id && ! $comment->isGuest();
                                     @endphp
@@ -70,12 +77,15 @@
                 {!! $comment->presenter()->replaceUserMentions($comment->presenter()->markdownBody()) !!}
             </p>
             <div class="flex items-center mt-4 space-x-4">
-                <livewire:like :$comment :key="$comment->id"/>
+                <livewire:like :$comment :key="'like-'.$comment->id"/>
                 @include('commentify::livewire.partials.comment-reply')
             </div>
         </article>
     @endif
-    @if($isReplying)
+    @if ($commentNotice !== '')
+        <p class="px-6 pb-4 text-sm text-gray-600 dark:text-gray-400" role="status">{{ $commentNotice }}</p>
+    @endif
+    @if($isReplying && ! $comment->trashed())
         @include('commentify::livewire.partials.comment-form',[
            'method'=>'postReply',
            'state'=>'replyState',
@@ -84,7 +94,7 @@
            'button'=> __('commentify::commentify.comments.post_reply')
        ])
     @endif
-    @if($isReporting)
+    @if($isReporting && ! $comment->trashed())
         <div class="p-4 mb-4 bg-white rounded-lg dark:bg-gray-900 border border-gray-200 dark:border-gray-700">
             @if($alreadyReported)
                 <div class="text-center py-4">
@@ -155,17 +165,17 @@
                         >
                             {{ __('commentify::commentify.comments.cancel') }}
                         </button>
-                        <flux:button
-                            variant="primary"
+                        <button
+                            type="submit"
                             wire:loading.attr="disabled"
-                            type="submit">
+                            class="inline-flex items-center justify-center rounded-lg bg-gray-800 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 focus:outline-none focus:ring-4 focus:ring-gray-300 disabled:opacity-50 dark:bg-white dark:text-gray-900 dark:hover:bg-gray-200 dark:focus:ring-gray-600">
                             <span wire:loading wire:target="reportComment" class="mr-2">
                                 @include('commentify::livewire.partials.loader')
                             </span>
                             <span wire:loading.remove wire:target="reportComment">
                                 {{ __('commentify::commentify.comments.submit_report') }}
                             </span>
-                        </flux:button>
+                        </button>
                     </div>
                 </form>
             @endif
@@ -173,8 +183,8 @@
     @endif
     @if($hasReplies)
         <article class="p-1 mb-1 ml-1 lg:ml-12 border-t border-gray-200 dark:border-gray-700 dark:bg-gray-900">
-            @foreach($comment->children as $child)
-                <livewire:comment :comment="$child" :key="$child->id"/>
+            @foreach($comment->visibleReplies() as $child)
+                <livewire:comment :comment="$child" :key="'comment-'.$child->id"/>
             @endforeach
         </article>
     @endif

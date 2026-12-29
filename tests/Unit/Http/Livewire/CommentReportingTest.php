@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Usamamuneerchaudhary\Commentify\Http\Livewire\Comment as LivewireComment;
 use Usamamuneerchaudhary\Commentify\Models\Comment;
@@ -10,19 +11,22 @@ use Usamamuneerchaudhary\Commentify\Models\User;
 class CommentReportingTest extends TestCase
 {
     public $article;
+
     public $comment;
+
     public $user;
+
     public $otherUser;
 
-    public function setUp(): void
+    protected function setUp(): void
     {
         parent::setUp();
 
         Config::set('commentify.enable_reporting', true);
         Config::set('commentify.report_reasons', ['spam', 'inappropriate', 'offensive', 'other']);
 
-        $this->article = \ArticleStub::create([
-            'slug' => \Illuminate\Support\Str::slug('Article One')
+        $this->article = ArticleStub::create([
+            'slug' => Str::slug('Article One'),
         ]);
 
         $this->user = User::factory()->create([
@@ -39,7 +43,7 @@ class CommentReportingTest extends TestCase
             'commentable_id' => $this->article->id,
             'user_id' => $this->otherUser->id,
             'parent_id' => null,
-            'created_at' => now()
+            'created_at' => now(),
         ]);
     }
 
@@ -48,7 +52,7 @@ class CommentReportingTest extends TestCase
         $this->actingAs($this->user);
 
         Livewire::test(LivewireComment::class, [
-            'comment' => $this->comment
+            'comment' => $this->comment,
         ])
             ->set('isReporting', true)
             ->set('reportState.reason', 'spam')
@@ -100,7 +104,7 @@ class CommentReportingTest extends TestCase
         $this->comment->refresh();
 
         Livewire::test(LivewireComment::class, [
-            'comment' => $this->comment
+            'comment' => $this->comment,
         ])
             ->call('showReportForm')
             ->assertSet('alreadyReported', true)
@@ -112,7 +116,7 @@ class CommentReportingTest extends TestCase
         $this->actingAs($this->user);
 
         Livewire::test(LivewireComment::class, [
-            'comment' => $this->comment
+            'comment' => $this->comment,
         ])
             ->set('isReporting', true)
             ->set('reportState.reason', 'invalid_reason')
@@ -125,7 +129,7 @@ class CommentReportingTest extends TestCase
         $this->actingAs($this->user);
 
         Livewire::test(LivewireComment::class, [
-            'comment' => $this->comment
+            'comment' => $this->comment,
         ])
             ->set('isReporting', true)
             ->set('reportState.reason', 'other')
@@ -144,14 +148,14 @@ class CommentReportingTest extends TestCase
     public function test_it_requires_additional_details_for_other_reason(): void
     {
         Config::set('commentify.report_reasons', ['spam', 'inappropriate', 'offensive', 'other']);
-        
+
         $this->actingAs($this->user);
 
         // The validation only checks additional_details if reason is 'other'
         // But the validation rule is 'nullable|max:500', so empty string should pass
         // Let's test that it works when we provide a reason
         Livewire::test(LivewireComment::class, [
-            'comment' => $this->comment
+            'comment' => $this->comment,
         ])
             ->set('isReporting', true)
             ->set('reportState.reason', 'other')
@@ -165,7 +169,7 @@ class CommentReportingTest extends TestCase
         $this->actingAs($this->user);
 
         Livewire::test(LivewireComment::class, [
-            'comment' => $this->comment
+            'comment' => $this->comment,
         ])
             ->set('isReporting', true)
             ->call('closeReportForm')
@@ -181,7 +185,7 @@ class CommentReportingTest extends TestCase
 
         // When reporting is disabled, reportComment should return early
         Livewire::test(LivewireComment::class, [
-            'comment' => $this->comment
+            'comment' => $this->comment,
         ])
             ->set('isReporting', true)
             ->set('reportState.reason', 'spam')
@@ -216,5 +220,47 @@ class CommentReportingTest extends TestCase
         $this->assertNotNull($report);
         $this->assertNull($report->user_id);
     }
-}
 
+    public function test_a_report_keeps_an_ip_address_only_for_guests(): void
+    {
+        $reporter = User::factory()->create();
+        $report = fn (LivewireComment|string $component = LivewireComment::class) => Livewire::test($component, ['comment' => $this->comment])
+            ->set('reportState.reason', 'spam')->call('reportComment');
+
+        $report();
+        $this->actingAs($reporter);
+        $report();
+
+        $this->assertNotNull($this->comment->reports()->whereNull('user_id')->sole()->ip);
+        $member = $this->comment->reports()->where('user_id', $reporter->id)->sole();
+        $this->assertNull($member->ip);
+        $this->assertNull($member->user_agent);
+    }
+
+    public function test_guest_reports_can_be_turned_off(): void
+    {
+        config(['commentify.guest_reports' => false]);
+
+        Livewire::test(LivewireComment::class, ['comment' => $this->comment])
+            ->assertDontSeeHtml('wire:click="showReportForm"')
+            ->set('reportState.reason', 'spam')->call('reportComment');
+
+        $this->assertSame(0, $this->comment->reports()->count());
+    }
+
+    public function test_reports_are_rate_limited(): void
+    {
+        config(['commentify.rate_limit.max_attempts' => 1]);
+        $this->actingAs(User::factory()->create());
+        $other = $this->comment->replicate(['likes_count']);
+        $other->save();
+
+        foreach ([$this->comment, $other] as $comment) {
+            $page = Livewire::test(LivewireComment::class, ['comment' => $comment])
+                ->set('reportState.reason', 'spam')->call('reportComment');
+        }
+
+        $page->assertHasErrors('reportState.reason');
+        $this->assertSame(0, $other->reports()->count());
+    }
+}

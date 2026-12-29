@@ -27,7 +27,7 @@ jobs:
       SLIPWAY_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - name: Check out code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Set up PHP
@@ -38,7 +38,7 @@ jobs:
           coverage: none
           tools: composer:v2
       - name: Cache composer dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: vendor/
           key: composer-${{ runner.os }}-php-8.4-${{ hashFiles('composer.json') }}
@@ -66,7 +66,7 @@ jobs:
       SLIPWAY_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - name: Check out code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Set up PHP
@@ -77,7 +77,7 @@ jobs:
           coverage: none
           tools: composer:v2
       - name: Cache composer dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: vendor/
           key: composer-${{ runner.os }}-php-8.4-${{ hashFiles('composer.json') }}
@@ -109,7 +109,7 @@ jobs:
       APP_ENV: testing
     steps:
       - name: Check out code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Set up PHP
@@ -120,14 +120,20 @@ jobs:
           coverage: none
           tools: composer:v2
       - name: Cache composer dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: vendor/
           key: composer-${{ runner.os }}-php-${{ matrix.php }}-${{ hashFiles('composer.json') }}
           restore-keys: composer-${{ runner.os }}-php-${{ matrix.php }}-
+      - name: Cache phpunit results
+        uses: actions/cache@v6
+        with:
+          path: .slipway-cache/phpunit/
+          key: phpunit-${{ runner.os }}-php-${{ matrix.php }}-test-${{ github.sha }}
+          restore-keys: phpunit-${{ runner.os }}-php-${{ matrix.php }}-test-
       - name: Install Composer dependencies
         run: |
           composer install --no-interaction --no-progress --prefer-dist
       - name: Run tests (PHPUnit)
         run: |
-          vendor/bin/phpunit
+          vendor/bin/phpunit --cache-directory=.slipway-cache/phpunit

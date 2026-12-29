@@ -88,6 +88,10 @@ class CommentTree
             $query->approved();
         }
 
+        if (config('commentify.deleted_comments', 'hide') === 'placeholder') {
+            $this->keepDeletedWithReplies($query);
+        }
+
         if (! config('commentify.enable_sorting', true)) {
             return $query->newest();
         }
@@ -98,6 +102,22 @@ class CommentTree
             'most_replied' => $query->mostReplied(),
             default => $query->newest(),
         };
+    }
+
+    /**
+     * Let deleted comments through when there are replies to show under them.
+     *
+     * @param  MorphMany<Comment, Model>  $query
+     */
+    private function keepDeletedWithReplies(MorphMany $query): void
+    {
+        $query->withTrashed()->where(function ($query): void {
+            $query->whereNull($query->qualifyColumn('deleted_at'))->orWhereHas('children', function ($replies): void {
+                if (config('commentify.require_approval', false)) {
+                    $replies->approved();
+                }
+            });
+        });
     }
 
     /**
@@ -181,7 +201,9 @@ class CommentTree
         $table = $comment->getTable();
         $relation = $this->commentable->comments();
 
+        /* The page already decided which roots to show, deleted ones included. */
         $anchor = $this->scopedIdQuery()
+            ->withTrashed()
             ->select($table.'.id', $table.'.parent_id')
             ->selectRaw('0 as depth')
             ->whereIn($table.'.id', $rootIds)

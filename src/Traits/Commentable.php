@@ -9,6 +9,8 @@ trait Commentable
 {
     /**
      * Comments left on this model.
+     *
+     * @return MorphMany<Comment, $this>
      */
     public function comments(): MorphMany
     {

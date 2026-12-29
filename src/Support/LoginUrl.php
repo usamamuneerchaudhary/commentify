@@ -9,7 +9,7 @@ final class LoginUrl
     /**
      * Named login route for the current page, or null when that route is not registered.
      */
-    public static function url(): ?string
+    public static function url(?string $redirect = null): ?string
     {
         $name = config('commentify.login_route', 'login');
 
@@ -18,7 +18,7 @@ final class LoginUrl
         }
 
         try {
-            return route($name, ['redirect' => request()->url()]);
+            return route($name, ['redirect' => $redirect ?? request()->url()]);
         } catch (RouteNotFoundException) {
             return null;
         }

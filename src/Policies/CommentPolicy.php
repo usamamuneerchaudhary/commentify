@@ -33,6 +33,24 @@ class CommentPolicy
     }
 
     /**
+     * Determine whether this visitor may like a comment.
+     */
+    public function like(?Authenticatable $user, Comment $comment): Response
+    {
+        if ($user === null) {
+            return config('commentify.guest_likes', true)
+                ? Response::allow()
+                : Response::deny(__('commentify::commentify.comments.login_to_like'), 401);
+        }
+
+        if (method_exists($user, 'isCommentBanned') && $user->isCommentBanned()) {
+            return Response::deny(__('commentify::commentify.comments.banned_message'), 403);
+        }
+
+        return Response::allow();
+    }
+
+    /**
      * Allow the author to edit the comment, and deny guests and banned users.
      *
      * @param  Authenticatable  $user

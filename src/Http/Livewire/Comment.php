@@ -7,18 +7,19 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
-use Illuminate\Support\Str;
 use Livewire\Attributes\On;
 use Livewire\Component;
-use Usamamuneerchaudhary\Commentify\Events\CommentPosted;
 use Usamamuneerchaudhary\Commentify\Events\CommentReported;
 use Usamamuneerchaudhary\Commentify\Http\Livewire\Concerns\PostsGuestComments;
 use Usamamuneerchaudhary\Commentify\Http\Livewire\Concerns\PreviewsMarkdown;
+use Usamamuneerchaudhary\Commentify\Http\Livewire\Concerns\SavesComments;
 use Usamamuneerchaudhary\Commentify\Models\CommentReport;
+use Usamamuneerchaudhary\Commentify\Support\IntegerAuthId;
+use Usamamuneerchaudhary\Commentify\Support\MentionSearch;
 
 class Comment extends Component
 {
-    use AuthorizesRequests, PostsGuestComments, PreviewsMarkdown;
+    use AuthorizesRequests, PostsGuestComments, PreviewsMarkdown, SavesComments;
 
     public $comment;
 
@@ -53,6 +54,10 @@ class Comment extends Component
         'body' => '',
     ];
 
+    protected $listeners = [
+        'refresh' => '$refresh',
+    ];
+
     protected $validationAttributes = [
         'replyState.body' => 'Reply',
         'editState.body' => 'Reply',
@@ -79,9 +84,13 @@ class Comment extends Component
      */
     public function editComment(): void
     {
+        if ($this->comment->trashed()) {
+            return;
+        }
+
         $this->authorize('update', $this->comment);
         $this->validate([
-            'editState.body' => 'required|min:2',
+            'editState.body' => [...$this->commentBodyRules(), 'min:2'],
         ]);
         $this->comment->update($this->editState);
         $this->isEditing = false;
@@ -93,7 +102,6 @@ class Comment extends Component
      *
      * @throws AuthorizationException
      */
-    #[On('refresh')]
     public function deleteComment(): void
     {
         $this->authorize('destroy', $this->comment);
@@ -138,7 +146,6 @@ class Comment extends Component
     /**
      * Validate and store a reply when this comment is a parent.
      */
-    #[On('refresh')]
     public function postReply(): void
     {
         if (config('commentify.read_only')) {
@@ -150,12 +157,18 @@ class Comment extends Component
 
         $this->authorize('create', \Usamamuneerchaudhary\Commentify\Models\Comment::class);
 
-        if (! $this->comment->isParent()) {
+        if (! $this->comment->isParent() || $this->comment->trashed()) {
+            return;
+        }
+
+        if ($this->commentTrapWasFilled()) {
+            $this->closeReplyForm();
+
             return;
         }
 
         $rules = [
-            'replyState.body' => 'required',
+            'replyState.body' => $this->commentBodyRules(),
         ];
 
         if ($this->guestCommentsAllowed()) {
@@ -163,6 +176,7 @@ class Comment extends Component
         }
 
         $this->validate($rules);
+        $this->spendCommentRateLimit('replyState.body');
 
         $reply = $this->comment->children()->make($this->replyState);
         $this->associateCommentAuthor($reply);
@@ -171,19 +185,27 @@ class Comment extends Component
         // Set approval status based on config
         $reply->is_approved = ! config('commentify.require_approval', false);
 
-        $reply->save();
-
-        if (config('commentify.enable_notifications', false)) {
-            event(new CommentPosted($reply));
+        if (! $this->persistComment($reply)) {
+            return;
         }
 
+        $this->closeReplyForm();
+        $this->commentNotice = $reply->isPending() && $this->commentSetting('require_approval', false) ? $this->postedMessage($reply) : '';
+        $this->dispatch('refresh')->self();
+    }
+
+    /**
+     * Empty the reply form and close it.
+     */
+    protected function closeReplyForm(): void
+    {
         $this->replyState = [
             'body' => '',
         ];
         $this->resetGuestFields();
+        $this->commentifyTrap = '';
         $this->isReplying = false;
         $this->showOptions = false;
-        $this->dispatch('refresh')->self();
     }
 
     /**
@@ -192,13 +214,10 @@ class Comment extends Component
     public function selectUser($userName): void
     {
         if ($this->replyState['body']) {
-            $this->replyState['body'] = preg_replace('/@(\w+)$/', '@'.str_replace(' ', '_', Str::lower($userName)).' ',
-                $this->replyState['body']);
-            //            $this->replyState['body'] =$userName;
+            $this->replyState['body'] = MentionSearch::complete($this->replyState['body'], (string) $userName);
             $this->users = [];
         } elseif ($this->editState['body']) {
-            $this->editState['body'] = preg_replace('/@(\w+)$/', '@'.str_replace(' ', '_', Str::lower($userName)).' ',
-                $this->editState['body']);
+            $this->editState['body'] = MentionSearch::complete($this->editState['body'], (string) $userName);
             $this->users = [];
         }
     }
@@ -209,11 +228,17 @@ class Comment extends Component
     #[On('getUsers')]
     public function getUsers($searchTerm): void
     {
-        if (! empty($searchTerm)) {
-            $this->users = config('commentify.user_model')::where('name', 'like', '%'.$searchTerm.'%')->take(5)->get();
-        } else {
-            $this->users = [];
-        }
+        $this->users = MentionSearch::search((string) $searchTerm);
+    }
+
+    /**
+     * Whether this viewer may report the comment.
+     */
+    public function viewerMayReport(): bool
+    {
+        return $this->commentSetting('enable_reporting', true)
+            && (auth()->check() || $this->commentSetting('guest_reports', true))
+            && ! $this->comment->trashed();
     }
 
     /**
@@ -221,7 +246,7 @@ class Comment extends Component
      */
     public function reportComment(): void
     {
-        if (! config('commentify.enable_reporting', true)) {
+        if (! $this->viewerMayReport()) {
             return;
         }
 
@@ -242,6 +267,8 @@ class Comment extends Component
             'reportState.additional_details' => 'nullable|max:500',
         ]);
 
+        $this->spendCommentRateLimit('reportState.reason', 'report');
+
         $reason = $this->reportState['reason'];
         if (! empty($this->reportState['additional_details'])) {
             $reason .= ': '.$this->reportState['additional_details'];
@@ -250,22 +277,22 @@ class Comment extends Component
         $report = CommentReport::create([
             'comment_id' => $this->comment->id,
             'user_id' => auth()->id(),
-            'ip' => request()->ip(),
-            'user_agent' => request()->userAgent(),
+            'ip' => IntegerAuthId::get() === null ? request()->ip() : null,
+            'user_agent' => IntegerAuthId::get() === null ? request()->userAgent() : null,
             'reason' => $reason,
             'status' => 'pending',
         ]);
 
-        if (config('commentify.enable_notifications', false)) {
-            event(new CommentReported($this->comment, $report));
-        }
+        event(new CommentReported($this->comment, $report));
 
         $this->reportState = ['reason' => '', 'additional_details' => ''];
         $this->isReporting = false;
         $this->alreadyReported = false;
         $this->showOptions = false;
 
-        session()->flash('message', __('commentify::commentify.comments.report_submitted'));
+        $this->commentNotice = __('commentify::commentify.comments.report_submitted');
+
+        session()->flash('message', $this->commentNotice);
         session()->flash('alertType', 'success');
     }
 

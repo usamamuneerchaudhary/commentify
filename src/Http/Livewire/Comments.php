@@ -9,20 +9,19 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
-use Illuminate\Support\Str;
-use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithPagination;
-use Usamamuneerchaudhary\Commentify\Events\CommentPosted;
-use Usamamuneerchaudhary\Commentify\Events\CommentPosting;
 use Usamamuneerchaudhary\Commentify\Http\Livewire\Concerns\PostsGuestComments;
 use Usamamuneerchaudhary\Commentify\Http\Livewire\Concerns\PreviewsMarkdown;
+use Usamamuneerchaudhary\Commentify\Http\Livewire\Concerns\SavesComments;
+use Usamamuneerchaudhary\Commentify\Http\Livewire\Concerns\SendsGuestsToLogin;
 use Usamamuneerchaudhary\Commentify\Models\Comment;
 use Usamamuneerchaudhary\Commentify\Support\CommentTree;
+use Usamamuneerchaudhary\Commentify\Support\MentionSearch;
 
 class Comments extends Component
 {
-    use AuthorizesRequests, PostsGuestComments, PreviewsMarkdown, WithPagination;
+    use AuthorizesRequests, PostsGuestComments, PreviewsMarkdown, SavesComments, SendsGuestsToLogin, WithPagination;
 
     public Model $model;
 
@@ -99,14 +98,6 @@ class Comments extends Component
     }
 
     /**
-     * How many comments a visitor may post inside the rate-limit window.
-     */
-    protected function commentRateLimitMax(): int
-    {
-        return (int) config('commentify.rate_limit.max_attempts', 5);
-    }
-
-    /**
      * Validation rules merged into postComment. Pro adds its own here.
      *
      * @return array<string, mixed>
@@ -162,6 +153,7 @@ class Comments extends Component
             'body' => '',
         ];
         $this->resetGuestFields();
+        $this->commentifyTrap = '';
         $this->users = [];
         $this->showDropdown = false;
     }
@@ -227,7 +219,6 @@ class Comments extends Component
     /**
      * Validate and store a new top-level comment, aborting when a listener cancels CommentPosting.
      */
-    #[On('refresh')]
     public function postComment(): void
     {
         if ($this->commentsAreReadOnly()) {
@@ -240,8 +231,14 @@ class Comments extends Component
         // Authorize using the CommentPolicy@create method
         $this->authorize('create', Comment::class);
 
+        if ($this->commentTrapWasFilled()) {
+            $this->resetComposer();
+
+            return;
+        }
+
         $rules = array_merge([
-            'newCommentState.body' => 'required',
+            'newCommentState.body' => $this->commentBodyRules(),
         ], $this->extraPostingRules());
 
         if ($this->guestCommentsAllowed()) {
@@ -249,6 +246,7 @@ class Comments extends Component
         }
 
         $this->validate($rules);
+        $this->spendCommentRateLimit('newCommentState.body');
 
         $comment = $this->model->comments()->make($this->newCommentAttributes());
         $this->associateCommentAuthor($comment);
@@ -259,25 +257,8 @@ class Comments extends Component
             return;
         }
 
-        $posting = new CommentPosting($comment);
-        event($posting);
-
-        if ($posting->isCancelled()) {
-            session()->flash('message', $posting->reason ?: __('commentify::commentify.comments.read_only_message'));
-            session()->flash('alertType', 'warning');
-
+        if (! $this->persistComment($comment)) {
             return;
-        }
-
-        if (! $comment->save()) {
-            session()->flash('message', __('commentify::commentify.comments.read_only_message'));
-            session()->flash('alertType', 'warning');
-
-            return;
-        }
-
-        if (config('commentify.enable_notifications', false)) {
-            event(new CommentPosted($comment));
         }
 
         if ($this->subscribe_to_replies && app()->bound('commentify.subscriptions')) {
@@ -296,7 +277,8 @@ class Comments extends Component
         $this->resetComposer();
 
         $this->resetPage();
-        session()->flash('message', 'Comment Posted Successfully!');
+        $this->commentNotice = $this->postedMessage($comment);
+        session()->flash('message', $this->commentNotice);
     }
 
     /**
@@ -304,11 +286,7 @@ class Comments extends Component
      */
     public function getUsers(string $searchTerm): void
     {
-        if (! empty($searchTerm)) {
-            $this->users = config('commentify.user_model')::where('name', 'like', '%'.$searchTerm.'%')->take(5)->get();
-        } else {
-            $this->users = [];
-        }
+        $this->users = MentionSearch::search($searchTerm);
     }
 
     /**
@@ -317,11 +295,7 @@ class Comments extends Component
     public function selectUser(string $userName): void
     {
         if ($this->newCommentState['body']) {
-            $this->newCommentState['body'] = preg_replace(
-                '/@(\w+)$/',
-                '@'.str_replace(' ', '_', Str::lower($userName)).' ',
-                $this->newCommentState['body']
-            );
+            $this->newCommentState['body'] = MentionSearch::complete($this->newCommentState['body'], $userName);
             $this->users = [];
         }
     }
