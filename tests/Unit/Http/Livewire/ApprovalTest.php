@@ -118,6 +118,19 @@ class ApprovalTest extends TestCase
             ->assertDontSee('Waiting reply');
     }
 
+    public function test_an_open_page_does_not_show_an_edit_that_waits(): void
+    {
+        config(['commentify.require_approval' => true]);
+        $comment = $this->comment();
+        $visitor = Livewire::test(LivewireComment::class, ['comment' => $comment]);
+        $comment->fresh()->forceFill(['body' => 'Changed since', 'is_approved' => false])->saveQuietly();
+
+        $visitor->call('$refresh')->assertDontSee('Changed since');
+
+        $this->actingAs($comment->user);
+        Livewire::test(LivewireComment::class, ['comment' => $comment->fresh()])->assertSee('Changed since');
+    }
+
     public function test_the_browser_cannot_ask_for_the_reply_rows(): void
     {
         $comment = $this->comment();

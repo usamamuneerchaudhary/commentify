@@ -192,10 +192,15 @@ class Comment extends Component
     }
 
     /**
-     * Render this comment, its actions, and its replies.
+     * Render this comment, its actions, and its replies. Renders nothing while the comment waits for approval,
+     * unless the viewer may edit it.
      */
     public function render(): Factory|Application|View|\Illuminate\Contracts\Foundation\Application|null
     {
+        if ($this->comment->isPending() && $this->hidesWaitingComments() && Gate::denies('update', $this->comment)) {
+            return view('commentify::livewire.comment-waiting');
+        }
+
         return view('commentify::livewire.comment');
     }
 
