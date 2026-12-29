@@ -21,7 +21,11 @@
                     <p class="inline-flex items-center mr-3 text-sm text-gray-900 dark:text-white">
                         <img class="mr-2 w-6 h-6 rounded-full" src="{{$comment->authorAvatar()}}" alt="{{$comment->authorName()}}">
                         {{Str::ucfirst($comment->authorName())}}
-                        @includeIf('commentify-pro::partials.badges', ['comment' => $comment])
+                        @if(view()->exists('commentify-pro::partials.badges'))
+                            @include('commentify-pro::partials.badges', ['comment' => $comment])
+                        @elseif($comment->isGuest())
+                            <span class="ml-2 rounded bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200">{{ __('commentify::commentify.comments.badge_guest') }}</span>
+                        @endif
                         @includeIf('commentify-pro::partials.pin-button', ['comment' => $comment])
                     </p>
                     <p class="text-sm text-gray-600 dark:text-gray-400">
