@@ -23,7 +23,11 @@
                         <div>
                             <strong class="d-block">
                                 {{Str::ucfirst($comment->authorName())}}
-                                @includeIf('commentify-pro::partials.badges', ['comment' => $comment])
+                                @if(view()->exists('commentify-pro::partials.badges'))
+                                    @include('commentify-pro::partials.badges', ['comment' => $comment])
+                                @elseif($comment->isGuest())
+                                    <span class="badge text-bg-secondary fw-normal">{{ __('commentify::commentify.comments.badge_guest') }}</span>
+                                @endif
                                 @includeIf('commentify-pro::partials.pin-button', ['comment' => $comment])
                             </strong>
                             <small class="text-muted">

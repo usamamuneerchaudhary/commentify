@@ -42,4 +42,13 @@ class CommentMarkdownTest extends TestCase
         $this->assertStringNotContainsString('javascript:', $html);
         $this->assertStringContainsString('rel="nofollow ugc noopener" href="https://example.com/cat.png">a cat</a>', $html);
     }
+
+    public function test_deep_nesting_stops_at_a_limit(): void
+    {
+        $html = CommentPresenter::preview(str_repeat('>', 5000).' deep');
+
+        $this->assertStringContainsString('deep', $html);
+        $this->assertLessThanOrEqual(20, substr_count($html, '<blockquote>'));
+        $this->assertSame(5, substr_count(CommentPresenter::preview('>>>>> fine'), '<blockquote>'));
+    }
 }

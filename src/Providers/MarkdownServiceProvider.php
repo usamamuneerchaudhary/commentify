@@ -17,7 +17,8 @@ use Usamamuneerchaudhary\Commentify\Support\CommentLinks;
 class MarkdownServiceProvider extends ServiceProvider
 {
     /**
-     * Register the CommonMark converter that renders comment bodies, strips raw HTML, and marks links to other sites.
+     * Register the CommonMark converter that renders comment bodies, strips raw HTML, marks links to other sites,
+     * and stops at 20 levels of nesting.
      */
     public function register(): void
     {
@@ -25,6 +26,7 @@ class MarkdownServiceProvider extends ServiceProvider
             $environment = new Environment([
                 'allow_unsafe_links' => false,
                 'html_input' => 'strip',
+                'max_nesting_level' => 20,
                 'default_attributes' => [Link::class => ['rel' => CommentLinks::rel(...)]],
             ]);
 

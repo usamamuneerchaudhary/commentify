@@ -11,6 +11,7 @@ use Usamamuneerchaudhary\Commentify\Events\CommentLiked;
 use Usamamuneerchaudhary\Commentify\Events\CommentUnliked;
 use Usamamuneerchaudhary\Commentify\Http\Livewire\Concerns\SendsGuestsToLogin;
 use Usamamuneerchaudhary\Commentify\Models\Comment;
+use Usamamuneerchaudhary\Commentify\Support\ActionLimit;
 use Usamamuneerchaudhary\Commentify\Support\IntegerAuthId;
 
 class Like extends Component
@@ -66,40 +67,74 @@ class Like extends Component
 
     /**
      * Toggle the current viewer like and dispatch CommentLiked or CommentUnliked for a signed-in user.
-     * Does nothing while comments are read-only, or for a viewer who may not like.
+     * Does nothing while comments are read-only, for a viewer who may not like, or past a limit.
      */
     public function like(): void
     {
-        if ($this->likesAreLocked() || ! $this->viewerMayLike()) {
+        if ($this->likesAreLocked() || ! $this->viewerMayLike() || ! $this->withinLikeRateLimit()) {
             return;
+        }
+
+        $change = $this->comment->getConnection()->transaction(function (): int {
+            Comment::query()->whereKey($this->comment->getKey())->lockForUpdate()->first();
+            $this->comment->unsetRelation('likes');
+
+            return $this->comment->isLiked() ? -(int) $this->comment->removeLike() : $this->addLike();
+        });
+
+        $this->count += $change;
+
+        if ($change === 0 || ($userId = IntegerAuthId::get()) === null) {
+            return;
+        }
+
+        event($change > 0 ? new CommentLiked($this->comment, $userId) : new CommentUnliked($this->comment, $userId));
+    }
+
+    /**
+     * Store the like and return 1, or return 0 for a guest who cannot be told apart or whose address
+     * has left enough likes on this comment.
+     */
+    protected function addLike(): int
+    {
+        if (($userId = IntegerAuthId::get()) !== null) {
+            $this->comment->likes()->create(['user_id' => $userId]);
+
+            return 1;
         }
 
         $ip = request()->ip();
         $userAgent = request()->userAgent();
-        if ($this->comment->isLiked()) {
-            $this->comment->removeLike();
 
-            $this->count--;
-
-            if (($userId = IntegerAuthId::get()) !== null) {
-                event(new CommentUnliked($this->comment, $userId));
-            }
-        } elseif (($userId = IntegerAuthId::get()) !== null) {
-            $this->comment->likes()->create([
-                'user_id' => $userId,
-            ]);
-
-            $this->count++;
-
-            event(new CommentLiked($this->comment, $userId));
-        } elseif ($ip && $userAgent) {
-            $this->comment->likes()->create([
-                'ip' => $ip,
-                'user_agent' => $userAgent,
-            ]);
-
-            $this->count++;
+        if (! $ip || ! $userAgent || (auth()->guest() && $this->guestLikesAreUsedUp($ip))) {
+            return 0;
         }
+
+        $this->comment->likes()->create(['ip' => $ip, 'user_agent' => $userAgent]);
+
+        return 1;
+    }
+
+    /**
+     * Whether this address has already left as many guest likes on the comment as it may.
+     */
+    protected function guestLikesAreUsedUp(string $ip): bool
+    {
+        $max = (int) $this->commentSetting('guest_likes_per_ip', 5);
+
+        return $max > 0 && $this->comment->likes()->whereNull('user_id')->forIp($ip)->count() >= $max;
+    }
+
+    /**
+     * Count this press of the button. False once the viewer has used up the window.
+     */
+    protected function withinLikeRateLimit(): bool
+    {
+        return ! $this->commentSetting('rate_limit.enabled', true) || ActionLimit::attempt(
+            'like',
+            (int) $this->commentSetting('rate_limit.likes', 30),
+            (int) $this->commentSetting('rate_limit.decay_seconds', 60),
+        );
     }
 
     /**

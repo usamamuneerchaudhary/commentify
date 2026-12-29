@@ -34,14 +34,17 @@ return [
         'show_gravatar' => true,
     ],
     'guest_likes' => true, // set to false so only signed-in users can like. A guest like stores their IP address and browser
+    'guest_likes_per_ip' => 5, // most guest likes one IP address can leave on a comment. 0 for no limit
     'max_length' => 10000, // most characters in a comment, reply or edit. 0 for no limit
     'link_rel' => 'nofollow ugc noopener', // rel on links to other sites. null to leave it out
     'allow_images' => true, // false shows an image from another site as a link to it
     'honeypot' => true, // a hidden field that only bots fill in. Their comment is dropped
-    'rate_limit' => [ // comments and replies together, per user or per IP address
+    'rate_limit' => [ // per user or per IP address
         'enabled' => true,
-        'max_attempts' => 5,
+        'max_attempts' => 5, // comments and replies together. Edits and reports each get the same number
         'decay_seconds' => 60,
+        'likes' => 30,
+        'previews' => 30,
     ],
     'mentions' => [
         'min_length' => 2,

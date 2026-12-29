@@ -13,11 +13,14 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Usamamuneerchaudhary\Commentify\Filament\Concerns\FollowsPluginAccess;
 use Usamamuneerchaudhary\Commentify\Filament\Resources\CommentReportResource\Pages;
 use Usamamuneerchaudhary\Commentify\Models\CommentReport;
 
 class CommentReportResource extends Resource
 {
+    use FollowsPluginAccess;
+
     protected static ?string $model = CommentReport::class;
 
     protected static string|null|\BackedEnum $navigationIcon = 'heroicon-o-flag';

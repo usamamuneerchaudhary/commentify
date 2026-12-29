@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Event;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use Usamamuneerchaudhary\Commentify\Events\CommentApproved;
 use Usamamuneerchaudhary\Commentify\Http\Livewire\Comment as CommentComponent;
@@ -77,5 +78,15 @@ class TamperedStateTest extends TestCase
         foreach (['guest_name', 'guest_email', 'ip', 'user_agent', 'import_source', 'import_id'] as $column) {
             $this->assertNull($comment->getAttribute($column), "{$column} was written from the browser.");
         }
+    }
+
+    public function test_the_thread_name_cannot_be_changed_from_the_browser(): void
+    {
+        $page = Livewire::test(Comments::class, ['model' => $this->article, 'thread' => 'support'])
+            ->assertSet('thread', 'support');
+
+        $this->expectException(CannotUpdateLockedPropertyException::class);
+
+        $page->set('thread', 'internal');
     }
 }

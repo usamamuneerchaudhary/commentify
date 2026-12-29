@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Usamamuneerchaudhary\Commentify\Http\Livewire\Concerns\PostsGuestComments;
@@ -37,6 +38,7 @@ class Comments extends Component
 
     public bool $subscribe_to_replies = false;
 
+    #[Locked]
     public string $thread = 'default';
 
     public string $announcement = '';

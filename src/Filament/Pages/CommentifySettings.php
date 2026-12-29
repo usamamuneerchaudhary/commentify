@@ -9,6 +9,7 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Usamamuneerchaudhary\Commentify\Filament\CommentifyPlugin;
 
 class CommentifySettings extends Page implements HasForms
 {
@@ -21,6 +22,14 @@ class CommentifySettings extends Page implements HasForms
     protected static ?int $navigationSort = 10;
 
     public ?array $data = [];
+
+    /**
+     * Follow CommentifyPlugin::authorize().
+     */
+    public static function canAccess(): bool
+    {
+        return CommentifyPlugin::allowsCurrentUser() && parent::canAccess();
+    }
 
     /**
      * Sidebar label for the settings page.

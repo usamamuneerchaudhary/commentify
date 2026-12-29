@@ -150,7 +150,7 @@
                                 const script = document.createElement('script');
                                 script.id = 'emoji-picker-script';
                                 script.type = 'module';
-                                script.src = 'https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js';
+                                script.src = 'https://cdn.jsdelivr.net/npm/emoji-picker-element@1.30.2/index.js';
                                 script.onload = () => resolve();
                                 script.onerror = () => resolve();
                                 document.head.appendChild(script);
@@ -216,7 +216,6 @@
             }"
             x-init="
                 $nextTick(() => autoGrow());
-                ensureEmojiPickerLoaded();
             "
         >
             @if (config('commentify.enable_markdown_preview', true) || config('commentify.enable_markdown_toolbar', true) || config('commentify.enable_emoji_picker', true))

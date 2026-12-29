@@ -55,6 +55,8 @@ return [
         'composer_tabs' => 'Modos del editor de comentarios',
         'preview_empty' => 'Nada que previsualizar',
         'preview_loading' => 'Cargando vista previa…',
+        'preview_too_long' => 'La vista previa admite hasta :max caracteres.',
+        'preview_too_many' => 'Demasiadas vistas previas. Inténtalo de nuevo en un minuto.',
         'toolbar_bold' => 'Negrita',
         'toolbar_italic' => 'Cursiva',
         'toolbar_strike' => 'Tachado',

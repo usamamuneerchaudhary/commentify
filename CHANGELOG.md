@@ -1,6 +1,38 @@
 # Changelog
 ## [Unreleased]
 
+## [4.8]
+
+### Security
+
+- Livewire 4.4.14 is now the minimum. Livewire 4.3.2 to 4.4.13 let anyone run code on the server through a component with pagination, such as the comments thread ([GHSA-cj62-77f8-5j8p](https://github.com/livewire/livewire/security/advisories/GHSA-cj62-77f8-5j8p)).
+- A visitor can no longer read the text of a deleted comment. With `deleted_comments` set to `placeholder`, the browser could ask for the edit form of a comment and get its text back, without signing in. With `hide`, a page opened before the comment was deleted could do the same.
+- The Markdown preview needs someone who may comment, follows `max_length` and `enable_markdown_preview`, and has a rate limit. Before, anyone could send it any amount of text and keep the server busy, or use it to find out which names have an account.
+- With `require_approval` on, an edited comment waits for approval again. Before, an approved comment could be changed to anything and stayed public. Approving the edit dispatches `CommentApproved` again, so people are notified again when notifications are on.
+- The `thread` name of a comments component can no longer be changed from the browser.
+
+### Added
+
+- `CommentifyPlugin::make()->authorize(...)` limits the comments, the reports, and the settings page to some of the users in a Filament panel. Without it, everyone who can open the panel can still use all three.
+- `guest_likes_per_ip`, 5 by default. One IP address can leave that many guest likes on a comment. Before, a guest could add as many as they liked by changing their browser name.
+- `rate_limit.likes` and `rate_limit.previews`, 30 a minute each by default.
+- Comments from guests carry a "Guest" badge, so a guest who types a member's name does not look like that member.
+
+### Changed
+
+- Edits do nothing while `read_only` is on, and have a rate limit of their own with the same numbers as comments.
+- `CommentPosting` is dispatched for edits too, so a listener can cancel or approve them. `$event->comment->exists` is true for an edit.
+- Markdown stops at 20 levels of nested quotes and lists.
+- The emoji picker script is loaded when someone opens the picker, from a fixed version. Before, every page with a comment form loaded whatever version was newest.
+- `league/commonmark` 2.10.8 is now the minimum. Commentify used it before without asking for it.
+
+### Fixed
+
+- Two quick presses of Like no longer store the like twice.
+- A reply follows the read-only and approval settings another package gives its thread.
+
+If you published the views, copy the changes to `comment.blade.php` and `partials/comment-form.blade.php`.
+
 ## [4.7]
 
 ### Security

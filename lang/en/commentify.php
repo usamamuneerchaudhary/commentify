@@ -55,6 +55,8 @@ return [
         'composer_tabs' => 'Comment composer modes',
         'preview_empty' => 'Nothing to preview',
         'preview_loading' => 'Loading preview…',
+        'preview_too_long' => 'The preview stops at :max characters.',
+        'preview_too_many' => 'Too many previews. Try again in a minute.',
         'toolbar_bold' => 'Bold',
         'toolbar_italic' => 'Italic',
         'toolbar_strike' => 'Strikethrough',

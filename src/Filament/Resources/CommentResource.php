@@ -17,11 +17,14 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Usamamuneerchaudhary\Commentify\Filament\Concerns\FollowsPluginAccess;
 use Usamamuneerchaudhary\Commentify\Filament\Resources\CommentResource\Pages;
 use Usamamuneerchaudhary\Commentify\Models\Comment;
 
 class CommentResource extends Resource
 {
+    use FollowsPluginAccess;
+
     protected static ?string $model = Comment::class;
 
     protected static string|null|\BackedEnum $navigationIcon = 'heroicon-o-chat-bubble-left-right';
