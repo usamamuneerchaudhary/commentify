@@ -141,17 +141,18 @@ class Comment extends Model
     }
 
     /**
-     * Replies a visitor may see, oldest first. Waiting ones are left out while approval is on.
+     * Replies a visitor may see, oldest first. Waiting ones are left out while approval is on,
+     * or as the caller asks.
      *
      * @return Collection<int, Comment>
      */
-    public function visibleReplies(): Collection
+    public function visibleReplies(?bool $approvedOnly = null): Collection
     {
         if (! $this->relationLoaded('children')) {
             $this->load(['children' => fn ($query) => $query->with(['user', 'likes', 'children'])]);
         }
 
-        if (! config('commentify.require_approval', false)) {
+        if (! ($approvedOnly ?? config('commentify.require_approval', false))) {
             return $this->children;
         }
 

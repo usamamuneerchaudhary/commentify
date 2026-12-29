@@ -17,12 +17,22 @@ class CommentTree
      * Prepare a loader for one commentable thread.
      *
      * @param  null|(callable(mixed): void)  $orderChildren
+     * @param  bool|null  $approvedOnly  Leaves out waiting comments. Null follows commentify.require_approval.
      */
     public function __construct(
         public Model $commentable,
         public ?string $thread = null,
         private mixed $orderChildren = null,
+        private ?bool $approvedOnly = null,
     ) {}
+
+    /**
+     * Whether waiting comments and replies are left out.
+     */
+    private function approvedOnly(): bool
+    {
+        return $this->approvedOnly ?? (bool) config('commentify.require_approval', false);
+    }
 
     /**
      * Paginate root comments and preload replies with the configured loader.
@@ -84,7 +94,7 @@ class CommentTree
             $query->forThread($this->thread);
         }
 
-        if (config('commentify.require_approval', false)) {
+        if ($this->approvedOnly()) {
             $query->approved();
         }
 
@@ -113,7 +123,7 @@ class CommentTree
     {
         $query->withTrashed()->where(function ($query): void {
             $query->whereNull($query->qualifyColumn('deleted_at'))->orWhereHas('children', function ($replies): void {
-                if (config('commentify.require_approval', false)) {
+                if ($this->approvedOnly()) {
                     $replies->approved();
                 }
             });
@@ -136,12 +146,10 @@ class CommentTree
             return $loads;
         }
 
-        $requireApproval = (bool) config('commentify.require_approval', false);
-
-        $loads['children'] = function ($query) use ($depth, $requireApproval): void {
+        $loads['children'] = function ($query) use ($depth): void {
             $query->with($this->nestedEagerLoads($depth - 1));
 
-            if ($requireApproval) {
+            if ($this->approvedOnly()) {
                 $query->approved();
             }
 
@@ -239,7 +247,7 @@ class CommentTree
     {
         $query = Comment::query();
 
-        if (config('commentify.require_approval', false)) {
+        if ($this->approvedOnly()) {
             $query->approved();
         }
 
@@ -258,7 +266,7 @@ class CommentTree
             ->whereIn((new Comment)->getTable().'.id', $ids)
             ->with(['user', 'likes']);
 
-        if (config('commentify.require_approval', false)) {
+        if ($this->approvedOnly()) {
             $query->approved();
         }
 

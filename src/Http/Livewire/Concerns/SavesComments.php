@@ -125,11 +125,19 @@ trait SavesComments
     }
 
     /**
+     * Whether waiting comments and replies stay out of the thread. Pro also hides the ones its spam filter holds.
+     */
+    protected function hidesWaitingComments(): bool
+    {
+        return (bool) $this->commentSetting('require_approval', false);
+    }
+
+    /**
      * What the writer is told after posting.
      */
     protected function postedMessage(Comment $comment): string
     {
-        return $comment->isApproved() || ! $this->commentSetting('require_approval', false)
+        return $comment->isApproved() || ! $this->hidesWaitingComments()
             ? __('commentify::commentify.comments.posted')
             : __('commentify::commentify.comments.awaiting_approval');
     }

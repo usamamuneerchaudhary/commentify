@@ -211,6 +211,7 @@ class Comments extends Component
             function (mixed $query): void {
                 $this->orderChildren($query);
             },
+            $this->hidesWaitingComments(),
         ))->paginate((string) $this->sort);
 
         return view('commentify::livewire.comments', [
