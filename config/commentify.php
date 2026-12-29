@@ -32,6 +32,8 @@ return [
         'show_gravatar' => true,
     ],
     'max_length' => 10000, // most characters in a comment, reply or edit. 0 for no limit
+    'link_rel' => 'nofollow ugc noopener', // rel on links to other sites. null to leave it out
+    'allow_images' => true, // false shows an image from another site as a link to it
     'honeypot' => true, // a hidden field that only bots fill in. Their comment is dropped
     'rate_limit' => [ // comments and replies together, per user or per IP address
         'enabled' => true,
