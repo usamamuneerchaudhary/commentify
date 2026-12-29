@@ -63,6 +63,17 @@ class CommentPostedNotificationTest extends TestCase
         Notification::assertNothingSent();
     }
 
+    public function test_a_pending_reply_notifies_once_it_is_approved(): void
+    {
+        [$author, , $reply] = $this->replyBetweenTwoUsers();
+        $reply->update(['is_approved' => false]);
+        Notification::assertNothingSent();
+
+        $reply->update(['is_approved' => true]);
+
+        Notification::assertSentToTimes($author, CommentPostedNotification::class, 1);
+    }
+
     public function test_an_author_is_not_notified_about_their_own_reply(): void
     {
         $author = User::factory()->create();

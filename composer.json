@@ -39,14 +39,15 @@
     "require-dev": {
         "orchestra/testbench": "^10.0|^11.0",
         "phpunit/phpunit": "^11.5.50|^12.5|^13.0",
-        "usamamuneerchaudhary/laravel-slipway": "^1.8"
+        "usamamuneerchaudhary/laravel-slipway": "^1.12"
     },
     "autoload-dev": {
         "classmap": [
             "tests/TestCase.php",
             "tests/stubs/ArticleStub.php",
             "tests/stubs/CommentStub.php",
-            "tests/stubs/EpisodeStub.php"
+            "tests/stubs/EpisodeStub.php",
+            "tests/stubs/InteractsWithComments.php"
         ]
     },
     "scripts": {

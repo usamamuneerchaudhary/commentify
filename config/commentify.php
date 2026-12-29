@@ -16,7 +16,9 @@ return [
     'read_only' => false, // set to true if you want to make comments read only
     'default_sort' => 'newest', // newest, oldest, most_liked, most_replied
     'enable_sorting' => true, // set to false to disable sorting functionality
+    'deleted_comments' => 'hide', // hide (default) hides the replies too. placeholder keeps them under "This comment was removed."
     'enable_reporting' => true, // set to false to disable comment reporting
+    'guest_reports' => true, // set to false so only signed-in users can report. A guest report stores their IP address and browser
     'report_reasons' => ['spam', 'inappropriate', 'offensive', 'other'], // predefined report reasons (optional, currently using free text)
     'theme' => 'auto', // light, dark, auto - controls theme mode for comment components
     'enable_emoji_picker' => true, // set to false to disable emoji picker
@@ -31,8 +33,12 @@ return [
         'require_email' => true,
         'show_gravatar' => true,
     ],
-    'honeypot' => true,
-    'rate_limit' => [
+    'guest_likes' => true, // set to false so only signed-in users can like. A guest like stores their IP address and browser
+    'max_length' => 10000, // most characters in a comment, reply or edit. 0 for no limit
+    'link_rel' => 'nofollow ugc noopener', // rel on links to other sites. null to leave it out
+    'allow_images' => true, // false shows an image from another site as a link to it
+    'honeypot' => true, // a hidden field that only bots fill in. Their comment is dropped
+    'rate_limit' => [ // comments and replies together, per user or per IP address
         'enabled' => true,
         'max_attempts' => 5,
         'decay_seconds' => 60,
@@ -41,7 +47,7 @@ return [
         'min_length' => 2,
         'throttle_attempts' => 20,
         'throttle_decay_seconds' => 60,
-        'handle_column' => null,
+        'handle_column' => null, // e.g. 'username'. Without one, @jane_doe finds the user named Jane Doe
     ],
     'schema_org' => false,
     'replies_per_page' => 5,

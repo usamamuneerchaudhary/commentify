@@ -1,5 +1,12 @@
 <div>
-    @if($isEditing)
+    @if($comment->trashed())
+        <article id="comment-{{ $comment->id }}" class="p-3 mb-2">
+            <p class="text-muted fst-italic mb-2">{{ __('commentify::commentify.comments.deleted_placeholder') }}</p>
+            <div class="d-flex align-items-center gap-3">
+                @include('commentify::livewire.partials.comment-reply')
+            </div>
+        </article>
+    @elseif($isEditing)
         @include('commentify::livewire.partials.comment-form',[
             'method'=>'editComment',
             'state'=>'editState',
@@ -8,7 +15,7 @@
             'button'=> __('commentify::commentify.comments.edit_comment')
         ])
     @else
-        <article class="card mb-2">
+        <article id="comment-{{ $comment->id }}" class="card mb-2">
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-start mb-2">
                     <div class="d-flex align-items-center gap-2">
@@ -58,7 +65,7 @@
                                         </button>
                                     </li>
                                 @endcan
-                                @if(config('commentify.enable_reporting', true))
+                                @if($this->viewerMayReport())
                                     @php
                                         $isOwnComment = auth()->check() && auth()->id() == $comment->user_id && ! $comment->isGuest();
                                     @endphp
@@ -77,13 +84,16 @@
                     {!! $comment->presenter()->replaceUserMentions($comment->presenter()->markdownBody()) !!}
                 </div>
                 <div class="d-flex align-items-center gap-3">
-                    <livewire:like :$comment :key="$comment->id"/>
+                    <livewire:like :$comment :key="'like-'.$comment->id"/>
                     @include('commentify::livewire.partials.comment-reply')
                 </div>
             </div>
         </article>
     @endif
-    @if($isReplying)
+    @if ($commentNotice !== '')
+        <p class="px-3 text-muted small" role="status">{{ $commentNotice }}</p>
+    @endif
+    @if($isReplying && ! $comment->trashed())
         @include('commentify::livewire.partials.comment-form',[
            'method'=>'postReply',
            'state'=>'replyState',
@@ -92,7 +102,7 @@
            'button'=> __('commentify::commentify.comments.post_reply')
        ])
     @endif
-    @if($isReporting)
+    @if($isReporting && ! $comment->trashed())
         <div class="card mb-3 border-warning">
             <div class="card-body">
                 @if($alreadyReported)
@@ -154,8 +164,8 @@
     @endif
     @if($hasReplies)
         <div class="ms-4 ps-3 border-start">
-            @foreach($comment->children as $child)
-                <livewire:comment :comment="$child" :key="$child->id"/>
+            @foreach($comment->visibleReplies() as $child)
+                <livewire:comment :comment="$child" :key="'comment-'.$child->id"/>
             @endforeach
         </div>
     @endif

@@ -24,7 +24,7 @@
         }"
     @endif
 >
-    <section class="bg-white dark:bg-gray-900 py-8 lg:py-16">
+    <section id="comments" class="bg-white dark:bg-gray-900 py-8 lg:py-16">
         @includeIf('commentify-pro::partials.realtime', ['model' => $model])
         <div class="max-w-2xl mx-auto px-4">
             <div class="flex justify-between items-center mb-6">
@@ -84,21 +84,21 @@
                 <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
                     {{ __('commentify::commentify.comments.or') }}
                     @if($loginUrl = \Usamamuneerchaudhary\Commentify\Support\LoginUrl::url())
-                        <a class="hover:underline" href="{{ $loginUrl }}">{{ __('commentify::commentify.comments.login_to_comment') }}</a>
+                        <a class="hover:underline" href="{{ $loginUrl }}" wire:click.prevent="logIn">{{ __('commentify::commentify.comments.login_to_comment') }}</a>
                     @else
                         {{ __('commentify::commentify.comments.login_to_comment') }}
                     @endif
                 </p>
             @else
                 @if($loginUrl = \Usamamuneerchaudhary\Commentify\Support\LoginUrl::url())
-                    <a class="mt-2 text-sm text-gray-600 dark:text-gray-400 hover:underline" href="{{ $loginUrl }}">{{ __('commentify::commentify.comments.login_to_comment') }}</a>
+                    <a class="mt-2 text-sm text-gray-600 dark:text-gray-400 hover:underline" href="{{ $loginUrl }}" wire:click.prevent="logIn">{{ __('commentify::commentify.comments.login_to_comment') }}</a>
                 @else
                     <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">{{ __('commentify::commentify.comments.login_to_comment') }}</p>
                 @endif
             @endauth
             @if($comments->count())
                 @foreach($comments as $comment)
-                    <livewire:comment :$comment :key="$comment->id"/>
+                    <livewire:comment :$comment :key="'comment-'.$comment->id"/>
                 @endforeach
                 <div class="mt-4">
                     {{$comments->links()}}
