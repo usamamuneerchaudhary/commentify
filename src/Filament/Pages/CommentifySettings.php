@@ -130,6 +130,24 @@ class CommentifySettings extends Page implements HasForms
                             ->label('Require Comment Approval')
                             ->helperText('When enabled, new comments will require manual approval before appearing on the frontend')
                             ->default(false),
+                        Forms\Components\Toggle::make('guest_likes')
+                            ->label('Let Guests Like Comments')
+                            ->helperText('A guest like stores their IP address and browser')
+                            ->default(true),
+                        Forms\Components\Toggle::make('allow_images')
+                            ->label('Show Images')
+                            ->helperText('When disabled, an image in a comment is shown as a link to it')
+                            ->default(true),
+                        Forms\Components\Toggle::make('honeypot')
+                            ->label('Honeypot')
+                            ->helperText('A hidden field that only bots fill in')
+                            ->default(true),
+                        Forms\Components\TextInput::make('max_length')
+                            ->label('Longest Comment')
+                            ->numeric()
+                            ->minValue(0)
+                            ->default(10000)
+                            ->helperText('In characters. 0 for no limit'),
                         Forms\Components\Toggle::make('enable_reporting')
                             ->label('Enable Comment Reporting')
                             ->default(true),
