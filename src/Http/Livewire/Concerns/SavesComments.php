@@ -54,7 +54,7 @@ trait SavesComments
 
     /**
      * Count this against the visitor's limit, or refuse it with an error on the given field.
-     * Comments and replies count together. Reports have a count of their own.
+     * Comments and replies count together. Edits and reports each have a count of their own.
      *
      * @throws ValidationException
      */
@@ -77,10 +77,39 @@ trait SavesComments
     }
 
     /**
-     * Dispatch CommentPosting, save, then dispatch CommentPosted. Returns false with a flash message
-     * when a listener cancels or the save fails.
+     * Flash the read-only message and return true while comments are read-only.
+     */
+    protected function refuseWhileReadOnly(): bool
+    {
+        if (! $this->commentSetting('read_only', false)) {
+            return false;
+        }
+
+        session()->flash('message', __('commentify::commentify.comments.read_only_message'));
+        session()->flash('alertType', 'warning');
+
+        return true;
+    }
+
+    /**
+     * Save a new comment or reply, then dispatch CommentPosted. Returns false when it was not saved.
      */
     protected function persistComment(Comment $comment): bool
+    {
+        if (! $this->saveUnlessCancelled($comment)) {
+            return false;
+        }
+
+        event(new CommentPosted($comment));
+
+        return true;
+    }
+
+    /**
+     * Dispatch CommentPosting, then save. Returns false with a flash message when a listener cancels
+     * or the save fails.
+     */
+    protected function saveUnlessCancelled(Comment $comment): bool
     {
         $posting = new CommentPosting($comment);
         event($posting);
@@ -91,8 +120,6 @@ trait SavesComments
 
             return false;
         }
-
-        event(new CommentPosted($comment));
 
         return true;
     }

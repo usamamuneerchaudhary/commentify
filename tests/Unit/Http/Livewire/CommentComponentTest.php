@@ -199,7 +199,8 @@ class CommentComponentTest extends TestCase
             'name' => 'Usama Munir'
         ]);
         $childComment = Comment::factory()->create([
-            'parent_id' => $this->comment->id
+            'parent_id' => $this->comment->id,
+            'user_id' => $this->user->id,
         ]);
 
         $component = Livewire::test(LivewireComment::class, ['comment' => $childComment])

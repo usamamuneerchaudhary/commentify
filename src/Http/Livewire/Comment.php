@@ -7,6 +7,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Usamamuneerchaudhary\Commentify\Events\CommentReported;
@@ -65,20 +66,29 @@ class Comment extends Component
     ];
 
     /**
-     * Copy the current body into the editor when editing starts.
+     * Copy the current body into the editor when editing starts. Closes it again for a deleted comment,
+     * or for a viewer who may not edit this one.
      */
     public function updatedIsEditing($isEditing): void
     {
         if (! $isEditing) {
             return;
         }
+
+        if ($this->comment->trashed() || Gate::denies('update', $this->comment)) {
+            $this->isEditing = false;
+
+            return;
+        }
+
         $this->editState = [
             'body' => $this->comment->body,
         ];
     }
 
     /**
-     * Authorize and save an edit of this comment.
+     * Authorize and save an edit of this comment. While approval is on, new text waits for a moderator again.
+     * Does nothing for a deleted comment or while comments are read-only.
      *
      * @throws AuthorizationException
      */
@@ -88,14 +98,48 @@ class Comment extends Component
             return;
         }
 
+        if ($this->refuseWhileReadOnly()) {
+            return;
+        }
+
         $this->authorize('update', $this->comment);
         $this->validate([
             'editState.body' => [...$this->commentBodyRules(), 'min:2'],
         ]);
+
         // Only the body. The browser can add any key it likes to a public array.
-        $this->comment->update(['body' => $this->editState['body']]);
+        $this->comment->body = $this->editState['body'];
+
+        if ($this->comment->isDirty('body') && ! $this->saveEdit()) {
+            return;
+        }
+
         $this->isEditing = false;
         $this->showOptions = false;
+    }
+
+    /**
+     * Save the new text. Returns false, with the stored text back on the comment, when a listener cancels it.
+     */
+    protected function saveEdit(): bool
+    {
+        $this->spendCommentRateLimit('editState.body', 'edit');
+
+        if ($this->commentSetting('require_approval', false)) {
+            $this->comment->is_approved = false;
+        }
+
+        if (! $this->saveUnlessCancelled($this->comment)) {
+            $this->comment->refresh();
+
+            return false;
+        }
+
+        $this->commentNotice = $this->comment->isPending() && $this->commentSetting('require_approval', false)
+            ? $this->postedMessage($this->comment)
+            : '';
+
+        return true;
     }
 
     /**
@@ -149,10 +193,7 @@ class Comment extends Component
      */
     public function postReply(): void
     {
-        if (config('commentify.read_only')) {
-            session()->flash('message', __('commentify::commentify.comments.read_only_message'));
-            session()->flash('alertType', 'warning');
-
+        if ($this->refuseWhileReadOnly()) {
             return;
         }
 
@@ -184,7 +225,7 @@ class Comment extends Component
         $reply->commentable()->associate($this->comment->commentable);
 
         // Set approval status based on config
-        $reply->is_approved = ! config('commentify.require_approval', false);
+        $reply->is_approved = ! $this->commentSetting('require_approval', false);
 
         if (! $this->persistComment($reply)) {
             return;
