@@ -4,7 +4,6 @@ namespace Usamamuneerchaudhary\Commentify\Support;
 
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Usamamuneerchaudhary\Commentify\Commentify;
 
@@ -33,10 +32,9 @@ class MentionSearch
             return new Collection;
         }
 
-        $isAllowed = RateLimiter::attempt(
-            'commentify:mentions:'.(auth()->id() ?? request()->ip()),
+        $isAllowed = ActionLimit::attempt(
+            'mentions',
             (int) config('commentify.mentions.throttle_attempts', 20),
-            fn (): bool => true,
             (int) config('commentify.mentions.throttle_decay_seconds', 60),
         );
 
