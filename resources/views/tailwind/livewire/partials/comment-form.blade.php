@@ -366,17 +366,17 @@
             </label>
         @endif
 
-        <flux:button
-            variant="primary"
+        <button
+            type="submit"
             wire:loading.attr="disabled"
-            type="submit">
+            class="inline-flex items-center justify-center rounded-lg bg-gray-800 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 focus:outline-none focus:ring-4 focus:ring-gray-300 disabled:opacity-50 dark:bg-white dark:text-gray-900 dark:hover:bg-gray-200 dark:focus:ring-gray-600">
             <span wire:loading wire:target="{{ $method }}" class="mr-2">
                 @include('commentify::livewire.partials.loader')
             </span>
             <span wire:loading.remove wire:target="{{ $method }}">
                 {{ $button }}
             </span>
-        </flux:button>
+        </button>
     </form>
 @else
     <div class="italic text-gray-500 dark:text-gray-400">{{ __('commentify::commentify.comments.read_only_message') }}</div>
