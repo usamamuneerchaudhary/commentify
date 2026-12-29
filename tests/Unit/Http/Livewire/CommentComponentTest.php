@@ -283,6 +283,7 @@ class CommentComponentTest extends TestCase
 
         $view = Livewire::test(LivewireComment::class, ['comment' => $this->comment])
             ->assertViewIs('commentify::livewire.comment')
+            ->assertSeeHtml('id="comment-'.$this->comment->id.'"')
             ->assertViewHas('comment');
     }
 

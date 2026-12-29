@@ -15,7 +15,7 @@
             'button'=> __('commentify::commentify.comments.edit_comment')
         ])
     @else
-        <article class="card mb-2">
+        <article id="comment-{{ $comment->id }}" class="card mb-2">
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-start mb-2">
                     <div class="d-flex align-items-center gap-2">

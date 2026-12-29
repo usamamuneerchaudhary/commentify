@@ -15,7 +15,7 @@
             'button'=> __('commentify::commentify.comments.edit_comment')
         ])
     @else
-        <article class="p-6 mb-1 text-base bg-white rounded-lg dark:bg-gray-900">
+        <article id="comment-{{ $comment->id }}" class="p-6 mb-1 text-base bg-white rounded-lg dark:bg-gray-900">
             <footer class="flex justify-between items-center mb-1">
                 <div class="flex items-center">
                     <p class="inline-flex items-center mr-3 text-sm text-gray-900 dark:text-white">

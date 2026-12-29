@@ -2,6 +2,7 @@
 
 namespace Usamamuneerchaudhary\Commentify\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -18,6 +19,27 @@ use Usamamuneerchaudhary\Commentify\Scopes\HasLikes;
 use Usamamuneerchaudhary\Commentify\Support\GuestAvatar;
 use Usamamuneerchaudhary\Commentify\Support\IntegerAuthId;
 
+/**
+ * @property int $id
+ * @property int|null $user_id
+ * @property int|null $parent_id
+ * @property string $body
+ * @property bool $is_approved
+ * @property string $commentable_type
+ * @property int $commentable_id
+ * @property string|null $guest_name
+ * @property string|null $guest_email
+ * @property string|null $ip
+ * @property string|null $user_agent
+ * @property CarbonInterface|null $created_at
+ * @property CarbonInterface|null $updated_at
+ * @property CarbonInterface|null $deleted_at
+ * @property int $likes_count
+ * @property-read Model|null $user
+ * @property-read Comment|null $parent
+ * @property-read Model|null $commentable
+ * @property-read Collection<int, CommentReport> $reports
+ */
 class Comment extends Model
 {
     use CommentScopes, HasFactory, HasLikes, SoftDeletes;
@@ -100,6 +122,8 @@ class Comment extends Model
 
     /**
      * The comment this one replies to.
+     *
+     * @return BelongsTo<Comment, $this>
      */
     public function parent(): BelongsTo
     {
@@ -156,6 +180,8 @@ class Comment extends Model
 
     /**
      * Reports filed against this comment.
+     *
+     * @return HasMany<CommentReport, $this>
      */
     public function reports(): HasMany
     {
