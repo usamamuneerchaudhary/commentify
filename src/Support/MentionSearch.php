@@ -2,10 +2,12 @@
 
 namespace Usamamuneerchaudhary\Commentify\Support;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 use Usamamuneerchaudhary\Commentify\Commentify;
+use Usamamuneerchaudhary\Commentify\Models\Comment;
 
 class MentionSearch
 {
@@ -16,11 +18,11 @@ class MentionSearch
 
     /**
      * People for the mention list. Empty for a short term, for a visitor who may not comment,
-     * and once they have searched too often.
+     * and once they have searched too often. The page and thread are where they are writing.
      *
      * @return Collection<int, Model>
      */
-    public static function search(string $term): Collection
+    public static function search(string $term, ?Model $page = null, ?string $thread = null): Collection
     {
         $term = trim($term);
 
@@ -38,18 +40,18 @@ class MentionSearch
             (int) config('commentify.mentions.throttle_decay_seconds', 60),
         );
 
-        return $isAllowed ? self::defaultQuery($term) : new Collection;
+        return $isAllowed ? self::defaultQuery($term, $page, $thread, auth()->guest()) : new Collection;
     }
 
     /**
-     * Users whose handle or name matches the mention term, with LIKE wildcards escaped.
+     * Users this writer may mention whose handle or name matches the term, with LIKE wildcards escaped.
      *
      * @return Collection<int, Model>
      */
-    public static function defaultQuery(string $term): Collection
+    public static function defaultQuery(string $term, ?Model $page = null, ?string $thread = null, bool $byGuest = false): Collection
     {
         $like = '%'.self::escapeLike($term).'%';
-        $query = Commentify::mentionable(self::userModel()::query());
+        $query = self::mentionableUsers($page, $thread, $byGuest);
         $columns = array_unique([self::handleColumn() ?? 'name', 'name']);
 
         return $query
@@ -87,19 +89,19 @@ class MentionSearch
     }
 
     /**
-     * The users behind these handles, keyed by handle in lower case. Takes one query.
+     * The users behind these handles that this writer may mention, keyed by handle in lower case. Takes one query.
      *
      * @param  list<string>  $handles
      * @return array<string, Model>
      */
-    public static function resolve(array $handles): array
+    public static function resolve(array $handles, ?Model $page = null, ?string $thread = null, bool $byGuest = false): array
     {
         if ($handles === []) {
             return [];
         }
 
         $column = self::handleColumn();
-        $query = Commentify::mentionable(self::userModel()::query());
+        $query = self::mentionableUsers($page, $thread, $byGuest);
 
         if ($column !== null) {
             $query->whereIn($column, $handles);
@@ -122,6 +124,47 @@ class MentionSearch
         }
 
         return $users;
+    }
+
+    /**
+     * Whether this writer only reaches people who commented in the same thread. Guests always do.
+     * An unknown scope counts as commenters, so a typo does not show every account.
+     */
+    public static function onlyFindsCommenters(bool $byGuest = false): bool
+    {
+        return $byGuest || config('commentify.mentions.scope', 'all') !== 'all';
+    }
+
+    /**
+     * The accounts this writer may mention. Nobody when that depends on the page and it is not known.
+     *
+     * @return Builder<Model>
+     */
+    protected static function mentionableUsers(?Model $page, ?string $thread, bool $byGuest): Builder
+    {
+        $users = Commentify::mentionable(self::userModel()::query(), $page, $thread);
+
+        if (! self::onlyFindsCommenters($byGuest)) {
+            return $users;
+        }
+
+        $key = $users->getModel()->getQualifiedKeyName();
+
+        if ($page === null) {
+            return $users->whereIn($key, []);
+        }
+
+        $commenters = Comment::query()
+            ->where('commentable_type', $page->getMorphClass())
+            ->where('commentable_id', $page->getKey())
+            ->forThread($thread ?? 'default')
+            ->approved()
+            ->select('user_id');
+
+        // A subquery cannot reach another database, such as one that holds every tenant's users.
+        $isSameDatabase = $users->getConnection()->getName() === $commenters->getConnection()->getName();
+
+        return $users->whereIn($key, $isSameDatabase ? $commenters : $commenters->distinct()->pluck('user_id'));
     }
 
     /**

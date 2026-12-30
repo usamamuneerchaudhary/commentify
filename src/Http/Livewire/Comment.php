@@ -6,6 +6,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Gate;
@@ -281,12 +282,22 @@ class Comment extends Component
     }
 
     /**
+     * The page and thread a mention in a reply or an edit is written on.
+     *
+     * @return array{?Model, ?string}
+     */
+    protected function mentionPlace(): array
+    {
+        return [$this->comment->commentable, $this->comment->thread ?? 'default'];
+    }
+
+    /**
      * Search users for the @mention dropdown on this comment.
      */
     #[On('getUsers')]
     public function getUsers($searchTerm): void
     {
-        $this->users = MentionSearch::search((string) $searchTerm);
+        $this->users = MentionSearch::search((string) $searchTerm, ...$this->mentionPlace());
     }
 
     /**

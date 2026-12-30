@@ -47,6 +47,7 @@ return [
         'previews' => 30,
     ],
     'mentions' => [
+        'scope' => 'all', // who an @mention finds: all, or commenters (people who commented in the same thread). Guests only find commenters
         'min_length' => 2,
         'throttle_attempts' => 20,
         'throttle_decay_seconds' => 60,
