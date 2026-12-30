@@ -285,11 +285,21 @@ class Comments extends Component
     }
 
     /**
+     * The page and thread a mention in this composer is written on.
+     *
+     * @return array{?Model, ?string}
+     */
+    protected function mentionPlace(): array
+    {
+        return [$this->model, $this->resolvedThread()];
+    }
+
+    /**
      * Search users for the @mention dropdown.
      */
     public function getUsers(string $searchTerm): void
     {
-        $this->users = MentionSearch::search($searchTerm);
+        $this->users = MentionSearch::search($searchTerm, ...$this->mentionPlace());
     }
 
     /**

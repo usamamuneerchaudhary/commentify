@@ -30,14 +30,23 @@ class Commentify
     }
 
     /**
-     * Limit who can be found and linked with an @mention, such as to active accounts.
-     * The callback receives the user query. Pass null to lift the limit.
+     * Limit who can be found and linked with an @mention, such as to active accounts or the team behind a page.
+     * The callback receives the user query, the page, and the thread name. The page is null when it is not known.
+     * Pass null to lift the limit.
      *
-     * @param  (Closure(Builder<Model>): mixed)|null  $limit
+     * @param  (Closure(Builder<Model>, ?Model, ?string): mixed)|null  $limit
      */
     public static function limitMentionsUsing(?Closure $limit): void
     {
         static::$mentionLimit = $limit;
+    }
+
+    /**
+     * Whether an app limits who can be mentioned.
+     */
+    public static function limitsMentions(): bool
+    {
+        return static::$mentionLimit !== null;
     }
 
     /**
@@ -46,11 +55,11 @@ class Commentify
      * @param  Builder<Model>  $users
      * @return Builder<Model>
      */
-    public static function mentionable(Builder $users): Builder
+    public static function mentionable(Builder $users, ?Model $page = null, ?string $thread = null): Builder
     {
         if (static::$mentionLimit !== null) {
-            $users->where(function (Builder $query): void {
-                call_user_func(static::$mentionLimit, $query);
+            $users->where(function (Builder $query) use ($page, $thread): void {
+                call_user_func(static::$mentionLimit, $query, $page, $thread);
             });
         }
 

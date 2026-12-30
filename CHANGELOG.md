@@ -1,6 +1,21 @@
 # Changelog
 ## [Unreleased]
 
+## [4.10]
+
+### Security
+
+- With `allow_guests` on, a visitor without an account only finds, links, and previews people who commented in the same thread. Before, they could search every account. The mentions in guest comments you already have follow the same rule.
+
+### Added
+
+- `mentions.scope`. Set it to `commenters` and an @mention only finds people with an approved comment in the same thread. The list, the links, the preview, and `Comment::mentionedUsers()` all follow it. The default, `all`, finds every account, as before.
+- The `Commentify::limitMentionsUsing()` callback also receives the page and the thread name, so you can limit mentions to the team behind a page.
+
+### Changed
+
+- `MentionSearch::search()`, `defaultQuery()`, `resolve()`, and `CommentPresenter::preview()` take the page and thread as optional arguments. If you call them yourself while `mentions.scope` is `commenters`, pass both. Without a page they find nobody.
+
 ## [4.9]
 
 ### Security

@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
+use Usamamuneerchaudhary\Commentify\Commentify;
 use Usamamuneerchaudhary\Commentify\Models\Comment;
 use Usamamuneerchaudhary\Commentify\Support\MentionSearch;
 use Usamamuneerchaudhary\Commentify\Support\UserProfileUrl;
@@ -20,11 +21,18 @@ class CommentPresenter
     public Comment $comment;
 
     /**
-     * Wrap a comment so views can ask it for display values.
+     * Whether a guest writes this comment.
      */
-    public function __construct(Comment $comment)
+    protected bool $isByGuest;
+
+    /**
+     * Wrap a comment so views can ask it for display values. A draft has no author yet, so its caller
+     * says whether a guest writes it.
+     */
+    public function __construct(Comment $comment, ?bool $isByGuest = null)
     {
         $this->comment = $comment;
+        $this->isByGuest = $isByGuest ?? $comment->isGuest();
     }
 
     /**
@@ -36,15 +44,18 @@ class CommentPresenter
     }
 
     /**
-     * Render markdown to safe HTML and linkify known @mentions for the composer preview.
+     * Render markdown to safe HTML and link the @mentions this writer may use, for the composer preview.
+     * The page and thread are where the draft would be posted.
      */
-    public static function preview(string $body): string
+    public static function preview(string $body, ?Model $page = null, ?string $thread = null, bool $byGuest = false): string
     {
         $html = (string) app('markdown')->convertToHtml($body);
 
-        $presenter = new self(new Comment(['body' => $body]));
+        $draft = new Comment(['body' => $body]);
+        $draft->commentable()->associate($page);
+        $draft->thread = $thread;
 
-        return $presenter->replaceUserMentions($html);
+        return (new self($draft, $byGuest))->replaceUserMentions($html);
     }
 
     /**
@@ -132,7 +143,28 @@ class CommentPresenter
     {
         $candidates = array_merge([], ...array_map($this->mentionCandidates(...), array_merge([], ...$handles)));
 
-        return MentionSearch::resolve(array_values(array_unique($candidates)));
+        if ($candidates === []) {
+            return [];
+        }
+
+        return MentionSearch::resolve(
+            array_values(array_unique($candidates)),
+            $this->mentionPage(),
+            $this->comment->thread ?? 'default',
+            $this->isByGuest,
+        );
+    }
+
+    /**
+     * The page this comment is on, loaded only when it decides who can be mentioned.
+     */
+    protected function mentionPage(): ?Model
+    {
+        if (! Commentify::limitsMentions() && ! MentionSearch::onlyFindsCommenters($this->isByGuest)) {
+            return null;
+        }
+
+        return $this->comment->loadMissing('commentable')->commentable;
     }
 
     /**
